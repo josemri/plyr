@@ -41,8 +41,8 @@ android {
         // runtime (audio en segundo plano, NFC...) y necesita pruebas en
         // dispositivo, así que se hará en un hito aparte.
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.6.4"
+        versionCode = 22
+        versionName = "1.6.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
