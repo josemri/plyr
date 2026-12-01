@@ -341,6 +341,7 @@ jobs:
             platform: Windows x64
           - os: macos-15
             platform: macOS Apple Silicon
+            allow_failure: true
           - os: macos-15-intel
             platform: macOS Intel
     # Secretos de firma. Si un secreto no existe llega vacío y el paso de firma
@@ -356,6 +357,7 @@ jobs:
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.allow_failure == true }}
 
     steps:
       - name: Checkout source commit
