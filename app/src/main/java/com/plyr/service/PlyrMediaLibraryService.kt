@@ -1,12 +1,11 @@
 package com.plyr.service
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.content.Context
-import android.os.Build
+import android.content.ComponentName
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.IBinder
 import android.annotation.SuppressLint
 import androidx.annotation.OptIn
-import androidx.core.app.NotificationCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -21,29 +20,52 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.plyr.database.PlaylistLocalRepository
 import com.plyr.network.YouTubeManager
+import com.plyr.player.ExoAudioPlayer
+import com.plyr.utils.DownloadedAudioStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import android.net.Uri
 import android.util.Log
 
 /**
  * Servicio de biblioteca multimedia para Android Auto.
+ *
+ * No crea un reproductor propio: se enlaza a [MusicService], que es el dueño
+ * del [ExoAudioPlayer] compartido, y construye la [MediaLibrarySession] sobre
+ * ese mismo reproductor. Así la app y el coche usan una única instancia.
  */
 class PlyrMediaLibraryService : MediaLibraryService() {
 
-    private var player: androidx.media3.exoplayer.ExoPlayer? = null
+    private var musicService: MusicService? = null
     private var mediaLibrarySession: MediaLibrarySession? = null
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    @Suppress("UnsafeCallOnNullableType")
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            val service = (binder as? MusicService.MusicBinder)?.getService() ?: return
+            musicService = service
+            val player = service.audioPlayer?.let { (it as? ExoAudioPlayer)?.player } ?: return
+            if (mediaLibrarySession == null) {
+                mediaLibrarySession = MediaLibrarySession.Builder(this@PlyrMediaLibraryService, player, LibraryCallback()).build()
+            }
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            musicService = null
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
-        ensureForeground()
-        player = androidx.media3.exoplayer.ExoPlayer.Builder(this).build()
-        mediaLibrarySession = MediaLibrarySession.Builder(this, player!!, LibraryCallback()).build()
+        // MusicService es el dueño del reproductor y de la notificación.
+        Intent(this, MusicService::class.java).also {
+            startService(it)
+            bindService(it, connection, BIND_AUTO_CREATE)
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
@@ -51,27 +73,11 @@ class PlyrMediaLibraryService : MediaLibraryService() {
 
     override fun onDestroy() {
         serviceScope.cancel()
+        try { unbindService(connection) } catch (_: Exception) { }
+        musicService = null
         mediaLibrarySession?.release()
         mediaLibrarySession = null
-        player?.release()
-        player = null
         super.onDestroy()
-    }
-
-    private fun ensureForeground() {
-        val channelId = "plyr_auto"
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (nm.getNotificationChannel(channelId) == null) {
-                nm.createNotificationChannel(NotificationChannel(channelId, "plyr", NotificationManager.IMPORTANCE_LOW))
-            }
-        }
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("plyr")
-            .setContentText("Android Auto")
-            .setSmallIcon(android.R.drawable.ic_media_play)
-            .build()
-        startForeground(1, notification)
     }
 
     private inner class LibraryCallback : MediaLibrarySession.Callback {
@@ -106,7 +112,6 @@ class PlyrMediaLibraryService : MediaLibraryService() {
             val future = SettableFuture.create<LibraryResult<com.google.common.collect.ImmutableList<MediaItem>>>()
             serviceScope.launch {
                 try {
-                    Log.d(TAG, "onGetChildren parentId=$parentId page=$page size=$pageSize")
                     val all = when (parentId) {
                         ROOT_ID -> listOf(
                             MediaItem.Builder()
@@ -135,27 +140,12 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                         LIKED_NODE -> {
                             val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
                             repo.getTracksByPlaylistSync(PlaylistLocalRepository.LIKED_SONGS_ID).map { tr ->
-                                val artwork = tr.youtubeVideoId?.let {
-                                    android.net.Uri.parse("https://img.youtube.com/vi/$it/mqdefault.jpg")
-                                }
-                                MediaItem.Builder()
-                                    .setMediaId("tr_${tr.id}")
-                                    .setMediaMetadata(
-                                        MediaMetadata.Builder()
-                                            .setIsBrowsable(false)
-                                            .setIsPlayable(true)
-                                            .setTitle(tr.name)
-                                            .setArtist(tr.artists)
-                                            .setArtworkUri(artwork)
-                                            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                                            .build()
-                                    )
-                                    .build()
+                                trackItem(tr)
                             }
                         }
                         PLAYLISTS_NODE -> {
                             val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
-                            repo.getAllPlaylists().map { pl ->
+                            PlaylistLocalRepository.visiblePlaylists(repo.getAllPlaylists()).map { pl ->
                                 MediaItem.Builder()
                                     .setMediaId("pl_${pl.remoteId}")
                                     .setMediaMetadata(
@@ -175,21 +165,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                                 val playlistId = parentId.removePrefix("pl_")
                                 val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
                                 repo.getTracksByPlaylistSync(playlistId).map { tr ->
-                                    val artwork = tr.youtubeVideoId?.let {
-                                        android.net.Uri.parse("https://img.youtube.com/vi/$it/mqdefault.jpg")
-                                    }
-                                    MediaItem.Builder()
-                                        .setMediaId("tr_${tr.id}")
-                                        .setMediaMetadata(
-                                            MediaMetadata.Builder()
-                                                .setIsBrowsable(false)
-                                                .setIsPlayable(true)
-                                                .setTitle(tr.name)
-                                                .setArtist(tr.artists)
-                                                .setArtworkUri(artwork)
-                                                .build()
-                                        )
-                                        .build()
+                                    trackItem(tr)
                                 }
                             } else emptyList()
                         }
@@ -229,7 +205,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                 try {
                     val q = query.trim().lowercase()
                     val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
-                    val playlists = repo.getAllPlaylists()
+                    val playlists = PlaylistLocalRepository.visiblePlaylists(repo.getAllPlaylists())
                     val matched = mutableListOf<MediaItem>()
                     for (pl in playlists) {
                         val tracks = repo.getTracksByPlaylistSync(pl.remoteId)
@@ -238,24 +214,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                                 tr.name.lowercase().contains(q) ||
                                 tr.artists.lowercase().contains(q)
                             ) {
-                                val artwork = tr.youtubeVideoId?.let {
-                                    android.net.Uri.parse("https://img.youtube.com/vi/$it/mqdefault.jpg")
-                                }
-                                matched.add(
-                                    MediaItem.Builder()
-                                        .setMediaId("tr_${tr.id}")
-                                        .setMediaMetadata(
-                                            MediaMetadata.Builder()
-                                                .setIsBrowsable(false)
-                                                .setIsPlayable(true)
-                                                .setTitle(tr.name)
-                                                .setArtist(tr.artists)
-                                                .setArtworkUri(artwork)
-                                                .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                                                .build()
-                                        )
-                                        .build()
-                                )
+                                matched.add(trackItem(tr))
                             }
                         }
                     }
@@ -303,10 +262,21 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                                     .build()
                             )
                             .build()
+                        mediaId == LIKED_NODE -> MediaItem.Builder()
+                            .setMediaId(LIKED_NODE)
+                            .setMediaMetadata(
+                                MediaMetadata.Builder()
+                                    .setIsBrowsable(true)
+                                    .setIsPlayable(false)
+                                    .setTitle("Favoritas")
+                                    .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)
+                                    .build()
+                            )
+                            .build()
                         mediaId.startsWith("pl_") -> {
                             val plId = mediaId.removePrefix("pl_")
                             val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
-                            val pl = repo.getAllPlaylists().firstOrNull { it.remoteId == plId }
+                            val pl = PlaylistLocalRepository.visiblePlaylists(repo.getAllPlaylists()).firstOrNull { it.remoteId == plId }
                             if (pl != null) MediaItem.Builder()
                                 .setMediaId(mediaId)
                                 .setMediaMetadata(
@@ -324,24 +294,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                         mediaId.startsWith("tr_") -> {
                             val trId = mediaId.removePrefix("tr_")
                             val track = findTrack(trId)
-                            if (track != null) {
-                                val artwork = track.youtubeVideoId?.let {
-                                    android.net.Uri.parse("https://img.youtube.com/vi/$it/mqdefault.jpg")
-                                }
-                                MediaItem.Builder()
-                                    .setMediaId(mediaId)
-                                    .setMediaMetadata(
-                                        MediaMetadata.Builder()
-                                            .setIsBrowsable(false)
-                                            .setIsPlayable(true)
-                                            .setTitle(track.name)
-                                            .setArtist(track.artists)
-                                            .setArtworkUri(artwork)
-                                            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                                            .build()
-                                    )
-                                    .build()
-                            } else null
+                            if (track != null) trackItem(track) else null
                         }
                         else -> null
                     }
@@ -359,7 +312,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
 
         private suspend fun findTrack(trackId: String): com.plyr.database.TrackEntity? {
             val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
-            for (pl in repo.getAllPlaylists()) {
+            for (pl in PlaylistLocalRepository.visiblePlaylists(repo.getAllPlaylists())) {
                 val found = repo.getTracksByPlaylistSync(pl.remoteId).firstOrNull { it.id == trackId }
                 if (found != null) return found
             }
@@ -383,9 +336,16 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                             val trackId = item.mediaId.removePrefix("tr_")
                             val track = findTrack(trackId)
                             val videoId = track?.youtubeVideoId
-                            val url = videoId?.let { YouTubeManager.getAudioUrl(it) }
-                            if (url != null) {
-                                item.buildUpon().setUri(url).build()
+                                ?: track?.let { YouTubeManager.resolveVideoId(it.name, it.artists, null) }
+                            if (videoId != null) {
+                                track?.let { /* remember not needed here */ }
+                            }
+                            val uriString = videoId?.let { vid ->
+                                DownloadedAudioStore.localUri(this@PlyrMediaLibraryService, vid)?.toString()
+                                    ?: YouTubeManager.getAudioUrl(vid)
+                            }
+                            if (uriString != null) {
+                                item.buildUpon().setUri(uriString).build()
                             } else {
                                 item
                             }
@@ -399,6 +359,25 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                 }
             }
             return future
+        }
+
+        private fun trackItem(tr: com.plyr.database.TrackEntity): MediaItem {
+            val artwork = tr.youtubeVideoId?.let {
+                android.net.Uri.parse("https://img.youtube.com/vi/$it/mqdefault.jpg")
+            }
+            return MediaItem.Builder()
+                .setMediaId("tr_${tr.id}")
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setIsBrowsable(false)
+                        .setIsPlayable(true)
+                        .setTitle(tr.name)
+                        .setArtist(tr.artists)
+                        .setArtworkUri(artwork)
+                        .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                        .build()
+                )
+                .build()
         }
     }
 
