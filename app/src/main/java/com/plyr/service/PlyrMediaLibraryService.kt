@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 
 /**
  * Servicio de biblioteca multimedia para Android Auto.
@@ -105,6 +106,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<com.google.common.collect.ImmutableList<MediaItem>>> {
             val future = SettableFuture.create<LibraryResult<com.google.common.collect.ImmutableList<MediaItem>>>()
             serviceScope.launch {
+                try {
                 val items = when (parentId) {
                     ROOT_ID -> listOf(
                         MediaItem.Builder()
@@ -154,6 +156,9 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                     }
                 }
                 future.set(LibraryResult.ofItemList(items, params))
+                } catch (e: Exception) {
+                    future.setException(e)
+                }
             }
             return future
         }
@@ -186,6 +191,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
             serviceScope.launch {
+                try {
                 val resolved = mediaItems.map { item ->
                     if (item.mediaId.startsWith("tr_")) {
                         val trackId = item.mediaId.removePrefix("tr_")
@@ -202,6 +208,9 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                     }
                 }
                 future.set(MediaSession.MediaItemsWithStartPosition(resolved, startIndex, startPositionMs))
+                } catch (e: Exception) {
+                    future.setException(e)
+                }
             }
             return future
         }
@@ -212,5 +221,3 @@ class PlyrMediaLibraryService : MediaLibraryService() {
         const val PLAYLISTS_NODE = "playlists"
     }
 }
-EOF
-echo written
