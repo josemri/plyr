@@ -24,7 +24,7 @@ código manda y el mapa se regenera.
 
 | Área | Ficheros `.kt` | Líneas |
 |---|---|---|
-| `app/src/main` | 76 | 16366 |
+| `app/src/main` | 76 | 16346 |
 | `app/src/test` | 13 | 1571 |
 | `core/src/commonMain` | 31 | 2496 |
 | `core/src/jvmSharedMain` | 15 | 2465 |
@@ -59,9 +59,9 @@ código manda y el mapa se regenera.
 | `app/src/main/java/com/plyr/service/YouTubeSearchManager.kt` | 422 |
 | `desktop/src/main/kotlin/com/plyr/desktop/playlists/PlaylistDetailView.kt` | 421 |
 | `desktop/src/main/kotlin/com/plyr/desktop/ui/FloatingMusicControls.kt` | 413 |
-| `app/src/main/java/com/plyr/service/PlyrMediaLibraryService.kt` | 410 |
 | `app/src/main/java/com/plyr/utils/DataSync.kt` | 399 |
 | `desktop/src/main/kotlin/com/plyr/desktop/database/PlaylistRepository.kt` | 391 |
+| `app/src/main/java/com/plyr/service/PlyrMediaLibraryService.kt` | 390 |
 
 # Versiones y contratos
 
@@ -75,8 +75,8 @@ código manda y el mapa se regenera.
 | compileSdk | `37` |
 | targetSdk | `36` |
 | minSdk | `24` |
-| versionCode | `21` |
-| versionName | `1.6.4` |
+| versionCode | `22` |
+| versionName | `1.6.5` |
 | Room version | `8` |
 | FORMAT_VERSION | `1` |
 
