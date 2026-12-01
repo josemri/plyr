@@ -328,7 +328,7 @@ jobs:
     # se compilan desde ese tag y se adjuntan a la release, que sigue en **borrador**
     # hasta que el job `publish` decide publicarla.
     needs: release
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.timeout || 90 }}
     strategy:
       fail-fast: false
       matrix:
@@ -342,6 +342,7 @@ jobs:
           - os: macos-15
             platform: macOS Apple Silicon
             allow_failure: true
+            timeout: 15
           - os: macos-15-intel
             platform: macOS Intel
     # Secretos de firma. Si un secreto no existe llega vacío y el paso de firma
