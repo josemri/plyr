@@ -5,9 +5,9 @@ description: Estadísticas generadas desde el árbol real (módulos, source sets
 resource: repo://.
 tags: [mapa, generado, estadisticas]
 module: repo
-generated: { by: tool:okf-map/1.0, at: 2026-11-26T00:00:00Z }
+generated: { by: tool:okf-map/1.0, at: 2026-12-01T00:00:00Z }
 status: stable
-stale_after: 2027-05-25
+stale_after: 2027-05-30
 ---
 
 # Cómo se genera
@@ -24,7 +24,7 @@ código manda y el mapa se regenera.
 
 | Área | Ficheros `.kt` | Líneas |
 |---|---|---|
-| `app/src/main` | 76 | 16268 |
+| `app/src/main` | 76 | 16366 |
 | `app/src/test` | 13 | 1571 |
 | `core/src/commonMain` | 31 | 2496 |
 | `core/src/jvmSharedMain` | 15 | 2465 |
@@ -59,9 +59,9 @@ código manda y el mapa se regenera.
 | `app/src/main/java/com/plyr/service/YouTubeSearchManager.kt` | 422 |
 | `desktop/src/main/kotlin/com/plyr/desktop/playlists/PlaylistDetailView.kt` | 421 |
 | `desktop/src/main/kotlin/com/plyr/desktop/ui/FloatingMusicControls.kt` | 413 |
+| `app/src/main/java/com/plyr/service/PlyrMediaLibraryService.kt` | 410 |
 | `app/src/main/java/com/plyr/utils/DataSync.kt` | 399 |
 | `desktop/src/main/kotlin/com/plyr/desktop/database/PlaylistRepository.kt` | 391 |
-| `desktop/src/main/kotlin/com/plyr/desktop/ui/screens/ConfigScreen.kt` | 377 |
 
 # Versiones y contratos
 
