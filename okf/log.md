@@ -1,5 +1,15 @@
 # Registro de cambios del bundle
 
+## 2026-12-01
+
+* **Actualizado**: Android Auto usa el reproductor de `MusicService` (una sola instancia) y
+  resuelve las pistas al reproducir (`LazyTrackSource`, esquema `plyr-track://`) en vez de
+  resolver toda la lista antes de responder al coche.
+* **Corregido**: la búsqueda notifica resultados (`notifySearchResultChanged`); el coche la
+  mostraba vacía. Búsqueda y paginación en `CarLibrary` con tests.
+* **Actualizado**: Android Auto pinta listas y pistas como rejilla (`CATEGORY_GRID` / `GRID`) y
+  las portadas van recortadas al cuadrado (`CarArtwork`), embebidas en los metadatos.
+
 ## 2026-11-24
 
 * **Añadido**: propuesta `player-viewmodel-orchestrator.md` (plan para extraer orquestación de cola a `:core`).
