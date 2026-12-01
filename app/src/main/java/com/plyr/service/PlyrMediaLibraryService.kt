@@ -119,8 +119,40 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                                         .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)
                                         .build()
                                 )
+                                .build(),
+                            MediaItem.Builder()
+                                .setMediaId(LIKED_NODE)
+                                .setMediaMetadata(
+                                    MediaMetadata.Builder()
+                                        .setIsBrowsable(true)
+                                        .setIsPlayable(false)
+                                        .setTitle("Favoritas")
+                                        .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)
+                                        .build()
+                                )
                                 .build()
                         )
+                        LIKED_NODE -> {
+                            val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
+                            repo.getTracksByPlaylistSync(PlaylistLocalRepository.LIKED_SONGS_ID).map { tr ->
+                                val artwork = tr.youtubeVideoId?.let {
+                                    android.net.Uri.parse("https://img.youtube.com/vi/$it/mqdefault.jpg")
+                                }
+                                MediaItem.Builder()
+                                    .setMediaId("tr_${tr.id}")
+                                    .setMediaMetadata(
+                                        MediaMetadata.Builder()
+                                            .setIsBrowsable(false)
+                                            .setIsPlayable(true)
+                                            .setTitle(tr.name)
+                                            .setArtist(tr.artists)
+                                            .setArtworkUri(artwork)
+                                            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                                            .build()
+                                    )
+                                    .build()
+                            }
+                        }
                         PLAYLISTS_NODE -> {
                             val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
                             repo.getAllPlaylists().map { pl ->
@@ -175,6 +207,71 @@ class PlyrMediaLibraryService : MediaLibraryService() {
         }
 
         @Suppress("LongMethod")
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<Void>> {
+            return Futures.immediateFuture(LibraryResult.ofVoid(params))
+        }
+
+        @Suppress("LongMethod")
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<com.google.common.collect.ImmutableList<MediaItem>>> {
+            val future = SettableFuture.create<LibraryResult<com.google.common.collect.ImmutableList<MediaItem>>>()
+            serviceScope.launch {
+                try {
+                    val q = query.trim().lowercase()
+                    val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
+                    val playlists = repo.getAllPlaylists()
+                    val matched = mutableListOf<MediaItem>()
+                    for (pl in playlists) {
+                        val tracks = repo.getTracksByPlaylistSync(pl.remoteId)
+                        for (tr in tracks) {
+                            if (q.isEmpty() ||
+                                tr.name.lowercase().contains(q) ||
+                                tr.artists.lowercase().contains(q)
+                            ) {
+                                val artwork = tr.youtubeVideoId?.let {
+                                    android.net.Uri.parse("https://img.youtube.com/vi/$it/mqdefault.jpg")
+                                }
+                                matched.add(
+                                    MediaItem.Builder()
+                                        .setMediaId("tr_${tr.id}")
+                                        .setMediaMetadata(
+                                            MediaMetadata.Builder()
+                                                .setIsBrowsable(false)
+                                                .setIsPlayable(true)
+                                                .setTitle(tr.name)
+                                                .setArtist(tr.artists)
+                                                .setArtworkUri(artwork)
+                                                .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                                                .build()
+                                        )
+                                        .build()
+                                )
+                            }
+                        }
+                    }
+                    val start = (page * pageSize).coerceAtMost(matched.size)
+                    val end = (start + pageSize).coerceAtMost(matched.size)
+                    val pageItems = matched.subList(start, end)
+                    future.set(LibraryResult.ofItemList(pageItems, params))
+                } catch (t: Throwable) {
+                    Log.e(TAG, "onGetSearchResult error", t)
+                    future.set(LibraryResult.ofError(SessionError.ERROR_UNKNOWN))
+                }
+            }
+            return future
+        }
+
         override fun onGetItem(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -308,6 +405,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
     companion object {
         const val ROOT_ID = "root"
         const val PLAYLISTS_NODE = "playlists"
+        const val LIKED_NODE = "liked"
         private const val TAG = "PlyrMediaLib"
     }
 }
