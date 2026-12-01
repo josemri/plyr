@@ -206,7 +206,6 @@ class PlyrMediaLibraryService : MediaLibraryService() {
             return future
         }
 
-        @Suppress("LongMethod")
         override fun onSearch(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -272,6 +271,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
             return future
         }
 
+        @Suppress("LongMethod")
         override fun onGetItem(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
