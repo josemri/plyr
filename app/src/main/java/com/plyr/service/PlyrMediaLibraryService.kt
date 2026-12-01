@@ -118,8 +118,34 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                                     .setTitle("Listas")
                                     .build()
                             )
+                            .build(),
+                        MediaItem.Builder()
+                            .setMediaId(LIKED_NODE)
+                            .setMediaMetadata(
+                                MediaMetadata.Builder()
+                                    .setIsBrowsable(true)
+                                    .setIsPlayable(false)
+                                    .setTitle("Favoritas")
+                                    .build()
+                            )
                             .build()
                     )
+                    LIKED_NODE -> {
+                        val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
+                        repo.getTracksByPlaylistSync(PlaylistLocalRepository.LIKED_SONGS_ID).map { tr ->
+                            MediaItem.Builder()
+                                .setMediaId("tr_${tr.id}")
+                                .setMediaMetadata(
+                                    MediaMetadata.Builder()
+                                        .setIsBrowsable(false)
+                                        .setIsPlayable(true)
+                                        .setTitle(tr.name)
+                                        .setArtist(tr.artists)
+                                        .build()
+                                )
+                                .build()
+                        }
+                    }
                     PLAYLISTS_NODE -> {
                         val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
                         repo.getAllPlaylists().map { pl ->
@@ -156,6 +182,61 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                     }
                 }
                 future.set(LibraryResult.ofItemList(items, params))
+                } catch (e: Exception) {
+                    future.setException(e)
+                }
+            }
+            return future
+        }
+
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<Void>> {
+            return Futures.immediateFuture(LibraryResult.ofVoid(params))
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<com.google.common.collect.ImmutableList<MediaItem>>> {
+            val future = SettableFuture.create<LibraryResult<com.google.common.collect.ImmutableList<MediaItem>>>()
+            serviceScope.launch {
+                try {
+                    val q = query.trim().lowercase()
+                    val repo = PlaylistLocalRepository(this@PlyrMediaLibraryService)
+                    val playlists = repo.getAllPlaylists()
+                    val matched = mutableListOf<MediaItem>()
+                    for (pl in playlists) {
+                        val tracks = repo.getTracksByPlaylistSync(pl.remoteId)
+                        for (tr in tracks) {
+                            if (q.isEmpty() ||
+                                tr.name.lowercase().contains(q) ||
+                                tr.artists.lowercase().contains(q)
+                            ) {
+                                matched.add(
+                                    MediaItem.Builder()
+                                        .setMediaId("tr_${tr.id}")
+                                        .setMediaMetadata(
+                                            MediaMetadata.Builder()
+                                                .setIsBrowsable(false)
+                                                .setIsPlayable(true)
+                                                .setTitle(tr.name)
+                                                .setArtist(tr.artists)
+                                                .build()
+                                        )
+                                        .build()
+                                )
+                            }
+                        }
+                    }
+                    future.set(LibraryResult.ofItemList(matched, params))
                 } catch (e: Exception) {
                     future.setException(e)
                 }
@@ -219,5 +300,6 @@ class PlyrMediaLibraryService : MediaLibraryService() {
     companion object {
         const val ROOT_ID = "root"
         const val PLAYLISTS_NODE = "playlists"
+        const val LIKED_NODE = "liked"
     }
 }
