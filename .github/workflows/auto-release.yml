@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       actions: read
+      checks: read
 
     steps:
       - name: Comprobar CI del commit publicado
@@ -40,10 +41,20 @@ jobs:
         run: |
           set -uo pipefail
           for attempt in $(seq 1 40); do
-            state="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&event=push&per_page=5" \
-              --jq '.workflow_runs[0] | "\(.status // "none") \(.conclusion // "none") \(.html_url // "")"')"
+            # Los filtros `head_sha`/`branch` de la API no devuelven runs recientes de
+            # forma fiable: se lista sin filtros y se selecciona el SHA en jq.
+            if ! raw="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?per_page=50" 2>&1)"; then
+              echo "::error::La API de Actions falló: ${raw:0:300}"
+              exit 1
+            fi
+            state="$(jq -r --arg sha "$SHA" \
+              '[.workflow_runs[] | select(.head_sha == $sha and .event == "push")][0]
+                | "\(.status // "none") \(.conclusion // "none") \(.html_url // "")"' <<<"$raw")"
             read -r status conclusion url <<<"$state"
             echo "Intento $attempt: CI status=$status conclusion=$conclusion $url"
+            if [[ "$attempt" == "1" && "$status" == "none" ]]; then
+              echo "::warning::Sin ejecución de CI para $SHA en la primera lectura. Runs vistos: $(jq -r '[.workflow_runs[0:5][] | "\(.head_sha[0:9])/\(.event)/\(.status)"] | join(", ")' <<<"$raw")"
+            fi
             if [[ "$status" == "completed" ]]; then
               if [[ "$conclusion" == "success" ]]; then
                 echo "CI verde en $SHA: se puede publicar."
