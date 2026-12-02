@@ -12,7 +12,8 @@ humanos y agentes. Abre solo los conceptos relevantes para tu tarea.
 
 * [Contrato del agente](constraints/agent-contract.md) — qué puede y qué no puede hacer un agente en este repo.
 * [Política de ramas y pushes](constraints/branch-policy.md) — `main` es producción; rama por tarea, commits locales y push solo del usuario.
-* [Verificación](constraints/verification.md) — qué comando prueba qué y cuándo un cambio está terminado.
+* [Verificación](constraints/verification.md) — qué comando prueba qué, qué no prueba y cuándo un cambio está terminado.
+* [Seguridad de las releases](constraints/release-safety.md) — sesiones Media3 con ID único, CI verde en lo publicado y smoke en dispositivo para servicios.
 
 ## Sistemas
 
@@ -47,6 +48,7 @@ humanos y agentes. Abre solo los conceptos relevantes para tu tarea.
 * [Añadir o mover un test](playbooks/add-test.md)
 * [Cambiar esquema o formato persistido](playbooks/schema-change.md)
 * [Preparar una release](playbooks/release.md)
+* [Smoke de reproducción en dispositivo](playbooks/playback-smoke.md)
 
 ## Mapas y referencia
 

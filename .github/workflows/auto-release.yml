@@ -20,7 +20,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Ninguna release sale sin CI verde en el commit exacto que se publica. Espera
+  # a la ejecución de `ci.yml` (evento push) de `github.sha` y falla si no termina
+  # en `success`. Si CI se cancela o no aparece, hay que relanzar CI y después
+  # auto-release.
+  ci-gate:
+    name: Esperar CI verde
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+
+    steps:
+      - name: Comprobar CI del commit publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          for attempt in $(seq 1 40); do
+            state="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&event=push&per_page=5" \
+              --jq '.workflow_runs[0] | "\(.status // "none") \(.conclusion // "none") \(.html_url // "")"')"
+            read -r status conclusion url <<<"$state"
+            echo "Intento $attempt: CI status=$status conclusion=$conclusion $url"
+            if [[ "$status" == "completed" ]]; then
+              if [[ "$conclusion" == "success" ]]; then
+                echo "CI verde en $SHA: se puede publicar."
+                exit 0
+              fi
+              echo "::error::CI no está en verde en $SHA ($conclusion). No se publica."
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "::error::CI no terminó en ~20 minutos en $SHA. No se publica."
+          exit 1
+
   release:
+    needs: ci-gate
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:

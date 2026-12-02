@@ -1,5 +1,34 @@
 # Registro de cambios del bundle
 
+## 2026-12-02
+
+* **Incidente**: v1.6.5 y v1.6.6 cerraban la app al empezar a reproducir. Causa:
+  `PlyrMediaLibraryService` (Android Auto, `b1a8a61`) creaba una segunda
+  `MediaLibrarySession` sobre el mismo `ExoPlayer` sin `setId`. Media3 lanza
+  `IllegalStateException("Session ID must be unique")`. Ver
+  `constraints/release-safety.md`.
+* **Añadido**: `constraints/release-safety.md` y `playbooks/playback-smoke.md`.
+* **Implementado**: job `ci-gate` en `auto-release.yml`. Espera la ejecución de
+  `ci.yml` del commit publicado y bloquea `release` si no termina en `success`.
+* **Actualizado**: `systems/android-app.md` (sesiones y ID de `MusicService` y de
+  la biblioteca), `constraints/verification.md` (lo que la matriz no cubre) y
+  `playbooks/release.md` (CI verde y smoke antes de etiquetar).
+* **Guardarraíl**: `scripts/ai/guards.sh` comprueba `setId` único en cada
+  `Session.Builder` y avisa de `runBlocking` en `player/` y `service/`. Probado
+  contra `main`, donde detecta `MusicService` y `PlyrMediaLibraryService`.
+* **Corregido**: `LazyTrackSource` convierte excepciones no-IO de la resolución
+  en `IOException`, para que ExoPlayer las trate como error de reproducción.
+
+## 2026-12-01
+
+* **Actualizado**: Android Auto usa el reproductor de `MusicService` (una sola instancia) y
+  resuelve las pistas al reproducir (`LazyTrackSource`, esquema `plyr-track://`) en vez de
+  resolver toda la lista antes de responder al coche.
+* **Corregido**: la búsqueda notifica resultados (`notifySearchResultChanged`); el coche la
+  mostraba vacía. Búsqueda y paginación en `CarLibrary` con tests.
+* **Actualizado**: Android Auto pinta listas y pistas como rejilla (`CATEGORY_GRID` / `GRID`) y
+  las portadas van recortadas al cuadrado (`CarArtwork`), embebidas en los metadatos.
+
 ## 2026-11-24
 
 * **Añadido**: propuesta `player-viewmodel-orchestrator.md` (plan para extraer orquestación de cola a `:core`).

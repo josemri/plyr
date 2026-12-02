@@ -48,6 +48,16 @@ tests: [scripts/ai/verify.sh, scripts/ai/guards.sh]
 | `app/src/androidTest` | cámara, SAF reales | dispositivo |
 | `desktop/src/test` | controladores, VLC fake, SQLDelight | JDK; `libvlc` opcional |
 
+# Lo que la matriz no cubre
+
+- Ningún test levanta un `Service`, una `MediaSession` ni el binder: un crash de
+  Media3 al arrancar la reproducción pasa todos los tests JVM.
+- No hay job de emulador en CI.
+- Los guardarraíles (`guards.sh`, sección «Sesiones de Media3») cubren los
+  patrones que ya han fallado. Ver [seguridad de las releases](release-safety.md).
+- Para servicios y reproducción, el complemento obligatorio es el
+  [smoke en dispositivo](../playbooks/playback-smoke.md).
+
 # Reglas
 
 - No inventes tareas de Gradle: usa las de este concepto o `./gradlew tasks`.

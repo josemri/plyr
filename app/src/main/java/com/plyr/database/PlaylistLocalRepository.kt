@@ -90,6 +90,15 @@ class PlaylistLocalRepository(context: Context) {
         store.playlistDao.getAllPlaylistsSync()
     }
 
+    /** Pista por id buscando en todas las listas (incluida *liked*); `null` si no existe. */
+    suspend fun findTrackById(trackId: String): TrackEntity? = withContext(Dispatchers.IO) {
+        for (pl in store.playlistDao.getAllPlaylistsSync()) {
+            val found = store.trackDao.getTracksByPlaylistSync(pl.remoteId).firstOrNull { it.id == trackId }
+            if (found != null) return@withContext found
+        }
+        null
+    }
+
     /** Lectura puntual de las pistas de una lista (ordenadas por posición), para la exportación. */
     suspend fun getTracksByPlaylistSync(playlistId: String): List<TrackEntity> = withContext(Dispatchers.IO) {
         store.trackDao.getTracksByPlaylistSync(playlistId)

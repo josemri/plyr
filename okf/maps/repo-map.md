@@ -5,9 +5,9 @@ description: Estadísticas generadas desde el árbol real (módulos, source sets
 resource: repo://.
 tags: [mapa, generado, estadisticas]
 module: repo
-generated: { by: tool:okf-map/1.0, at: 2026-12-01T00:00:00Z }
+generated: { by: tool:okf-map/1.0, at: 2026-12-02T00:00:00Z }
 status: stable
-stale_after: 2027-05-30
+stale_after: 2027-05-31
 ---
 
 # Cómo se genera
@@ -24,8 +24,8 @@ código manda y el mapa se regenera.
 
 | Área | Ficheros `.kt` | Líneas |
 |---|---|---|
-| `app/src/main` | 76 | 16346 |
-| `app/src/test` | 13 | 1571 |
+| `app/src/main` | 79 | 16486 |
+| `app/src/test` | 14 | 1625 |
 | `core/src/commonMain` | 31 | 2496 |
 | `core/src/jvmSharedMain` | 15 | 2465 |
 | `core/src/commonTest` | 23 | 2602 |
@@ -37,7 +37,7 @@ código manda y el mapa se regenera.
 
 | Área | Ruta | Ficheros | `@Test` |
 |---|---|---|---|
-| Android host | `app/src/test` | 13 | 121 |
+| Android host | `app/src/test` | 14 | 129 |
 | Android instrumentado | `app/src/androidTest` | 3 | 5 |
 | core commonTest | `core/src/commonTest` | 23 | 245 |
 | core jvmTest | `core/src/jvmTest` | 14 | 178 |
@@ -61,7 +61,7 @@ código manda y el mapa se regenera.
 | `desktop/src/main/kotlin/com/plyr/desktop/ui/FloatingMusicControls.kt` | 413 |
 | `app/src/main/java/com/plyr/utils/DataSync.kt` | 399 |
 | `desktop/src/main/kotlin/com/plyr/desktop/database/PlaylistRepository.kt` | 391 |
-| `app/src/main/java/com/plyr/service/PlyrMediaLibraryService.kt` | 390 |
+| `desktop/src/main/kotlin/com/plyr/desktop/ui/screens/ConfigScreen.kt` | 377 |
 
 # Versiones y contratos
 
@@ -75,8 +75,8 @@ código manda y el mapa se regenera.
 | compileSdk | `37` |
 | targetSdk | `36` |
 | minSdk | `24` |
-| versionCode | `22` |
-| versionName | `1.6.5` |
+| versionCode | `23` |
+| versionName | `1.6.6` |
 | Room version | `8` |
 | FORMAT_VERSION | `1` |
 
@@ -84,12 +84,12 @@ código manda y el mapa se regenera.
 
 | Tipo | Conceptos |
 |---|---|
-| Constraint | 3 |
+| Constraint | 4 |
 | Data Format | 1 |
 | Decision | 5 |
 | Domain Concept | 6 |
 | Map | 1 |
-| Playbook | 4 |
+| Playbook | 5 |
 | Proposal | 3 |
 | Reference | 1 |
 | System | 6 |
