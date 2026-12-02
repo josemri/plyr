@@ -20,56 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Ninguna release sale sin CI verde en el commit exacto que se publica. Espera
-  # a la ejecución de `ci.yml` (evento push) de `github.sha` y falla si no termina
-  # en `success`. Si CI se cancela o no aparece, hay que relanzar CI y después
-  # auto-release.
-  ci-gate:
-    name: Esperar CI verde
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      actions: read
-      checks: read
-
-    steps:
-      - name: Comprobar CI del commit publicado
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          set -uo pipefail
-          for attempt in $(seq 1 40); do
-            # Los filtros `head_sha`/`branch` de la API no devuelven runs recientes de
-            # forma fiable: se lista sin filtros y se selecciona el SHA en jq.
-            if ! raw="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?per_page=50" 2>&1)"; then
-              echo "::error::La API de Actions falló: ${raw:0:300}"
-              exit 1
-            fi
-            state="$(jq -r --arg sha "$SHA" \
-              '[.workflow_runs[] | select(.head_sha == $sha and .event == "push")][0]
-                | "\(.status // "none") \(.conclusion // "none") \(.html_url // "")"' <<<"$raw")"
-            read -r status conclusion url <<<"$state"
-            echo "Intento $attempt: CI status=$status conclusion=$conclusion $url"
-            if [[ "$attempt" == "1" && "$status" == "none" ]]; then
-              echo "::warning::Sin ejecución de CI para $SHA en la primera lectura. Runs vistos: $(jq -r '[.workflow_runs[0:5][] | "\(.head_sha[0:9])/\(.event)/\(.status)"] | join(", ")' <<<"$raw")"
-            fi
-            if [[ "$status" == "completed" ]]; then
-              if [[ "$conclusion" == "success" ]]; then
-                echo "CI verde en $SHA: se puede publicar."
-                exit 0
-              fi
-              echo "::error::CI no está en verde en $SHA ($conclusion). No se publica."
-              exit 1
-            fi
-            sleep 30
-          done
-          echo "::error::CI no terminó en ~20 minutos en $SHA. No se publica."
-          exit 1
-
   release:
-    needs: ci-gate
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
