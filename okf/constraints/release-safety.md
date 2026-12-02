@@ -30,9 +30,9 @@ mata el proceso.
   emulador en CI.
 - **Lint y detekt**: no razonan sobre el ciclo de vida de Media3. El único fallo
   que vieron fue un `@OptIn` que faltaba.
-- **Release**: `auto-release.yml` no espera a que CI pase en el commit que
-  publica. Solo ejecuta `./gradlew help` y `assembleRelease`. Un PR mergeado con
-  CI roja se publica igual.
+- **Release**: hasta esta corrección, `auto-release.yml` no esperaba a que CI
+  pasara en el commit que publica. Un PR mergeado con CI roja se publicaba igual.
+  Ahora lo bloquea el job `ci-gate`.
 
 # Reglas
 
@@ -49,10 +49,10 @@ mata el proceso.
    `app/src/main/java/com/plyr/service`, `player`, el manifest o Android Auto
    necesita el [smoke de reproducción](../playbooks/playback-smoke.md) antes de
    etiquetar la release. El PR declara si se hizo y en qué dispositivo.
-4. **CI verde en el commit publicado.** Antes de lanzar `auto-release` se
-   comprueba que CI del commit de `main` está en verde (`config`, `analysis`,
-   `tests`, `guardrails`). Mientras el workflow no lo exija, es un paso manual.
-   Cambiar `auto-release.yml` requiere permiso explícito del usuario.
+4. **CI verde en el commit publicado.** El job `ci-gate` de `auto-release.yml`
+   espera la ejecución de `ci.yml` del commit de `main` y bloquea `release` si no
+   termina en `success` (o si no termina en ~20 minutos). Quitarlo o debilitarlo
+   requiere permiso explícito del usuario.
 5. **Un crash se investiga antes de publicar otro arreglo.** Con el log en la
    mano (`FATAL EXCEPTION`, `Session ID must be unique`, stack del servicio) se
    escribe el test o el guardarraíl que lo habría parado, en la misma rama.

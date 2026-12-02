@@ -107,8 +107,9 @@ dentro del repo. `./run.sh clean` lo borra.
     no lo ven. Toda `MediaSession`/`MediaLibrarySession` lleva `setId` único
     (`guards.sh` lo exige). Estos cambios necesitan el
     [smoke de reproducción](okf/playbooks/playback-smoke.md).
-13. **Nada se publica sin CI verde en el commit publicado.** `auto-release.yml`
-    hoy no lo comprueba; hasta que se cierre, es paso manual. Ver
+13. **Nada se publica sin CI verde en el commit publicado.** El job `ci-gate` de
+    `auto-release.yml` espera la ejecución de `ci.yml` de ese commit y bloquea
+    `release` si no termina en `success`. No lo quites. Ver
     [seguridad de las releases](okf/constraints/release-safety.md).
 
 ## Quiero cambiar X → empiezo por

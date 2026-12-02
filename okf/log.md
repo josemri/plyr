@@ -8,7 +8,8 @@
   `IllegalStateException("Session ID must be unique")`. Ver
   `constraints/release-safety.md`.
 * **Añadido**: `constraints/release-safety.md` y `playbooks/playback-smoke.md`.
-  Hueco conocido: `auto-release.yml` no exige CI verde en el commit publicado.
+* **Implementado**: job `ci-gate` en `auto-release.yml`. Espera la ejecución de
+  `ci.yml` del commit publicado y bloquea `release` si no termina en `success`.
 * **Actualizado**: `systems/android-app.md` (sesiones y ID de `MusicService` y de
   la biblioteca), `constraints/verification.md` (lo que la matriz no cubre) y
   `playbooks/release.md` (CI verde y smoke antes de etiquetar).

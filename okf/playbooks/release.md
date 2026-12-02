@@ -13,8 +13,8 @@ stale_after: 2027-05-05
 # Antes
 
 1. `main` verde en CI (`config`, `analysis`, `tests`, `guardrails`) **en el
-   commit que se va a publicar**. El workflow no lo comprueba: es un paso manual
-   hasta que se cierre el hueco ([seguridad de las releases](../constraints/release-safety.md)).
+   commit que se va a publicar**. El job `ci-gate` del workflow lo comprueba y
+   bloquea la release si no está en verde ([seguridad de las releases](../constraints/release-safety.md)).
 2. `./run.sh verify full` verde en local (o incidencias documentadas).
 3. `./run.sh okf-check` verde (valida el bundle y que el mapa esté al día).
 4. Si el cambio toca servicios, reproductor o Android Auto: smoke de reproducción
