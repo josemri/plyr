@@ -5,9 +5,9 @@ description: Estadísticas generadas desde el árbol real (módulos, source sets
 resource: repo://.
 tags: [mapa, generado, estadisticas]
 module: repo
-generated: { by: tool:okf-map/1.0, at: 2026-12-01T00:00:00Z }
+generated: { by: tool:okf-map/1.0, at: 2026-12-02T00:00:00Z }
 status: stable
-stale_after: 2027-05-30
+stale_after: 2027-05-31
 ---
 
 # Cómo se genera
@@ -24,7 +24,7 @@ código manda y el mapa se regenera.
 
 | Área | Ficheros `.kt` | Líneas |
 |---|---|---|
-| `app/src/main` | 79 | 16432 |
+| `app/src/main` | 79 | 16480 |
 | `app/src/test` | 14 | 1625 |
 | `core/src/commonMain` | 31 | 2496 |
 | `core/src/jvmSharedMain` | 15 | 2465 |
@@ -84,12 +84,12 @@ código manda y el mapa se regenera.
 
 | Tipo | Conceptos |
 |---|---|
-| Constraint | 3 |
+| Constraint | 4 |
 | Data Format | 1 |
 | Decision | 5 |
 | Domain Concept | 6 |
 | Map | 1 |
-| Playbook | 4 |
+| Playbook | 5 |
 | Proposal | 3 |
 | Reference | 1 |
 | System | 6 |

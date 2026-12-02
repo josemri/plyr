@@ -1,5 +1,23 @@
 # Registro de cambios del bundle
 
+## 2026-12-02
+
+* **Incidente**: v1.6.5 y v1.6.6 cerraban la app al empezar a reproducir. Causa:
+  `PlyrMediaLibraryService` (Android Auto, `b1a8a61`) creaba una segunda
+  `MediaLibrarySession` sobre el mismo `ExoPlayer` sin `setId`. Media3 lanza
+  `IllegalStateException("Session ID must be unique")`. Ver
+  `constraints/release-safety.md`.
+* **Añadido**: `constraints/release-safety.md` y `playbooks/playback-smoke.md`.
+  Hueco conocido: `auto-release.yml` no exige CI verde en el commit publicado.
+* **Actualizado**: `systems/android-app.md` (sesiones y ID de `MusicService` y de
+  la biblioteca), `constraints/verification.md` (lo que la matriz no cubre) y
+  `playbooks/release.md` (CI verde y smoke antes de etiquetar).
+* **Guardarraíl**: `scripts/ai/guards.sh` comprueba `setId` único en cada
+  `Session.Builder` y avisa de `runBlocking` en `player/` y `service/`. Probado
+  contra `main`, donde detecta `MusicService` y `PlyrMediaLibraryService`.
+* **Corregido**: `LazyTrackSource` convierte excepciones no-IO de la resolución
+  en `IOException`, para que ExoPlayer las trate como error de reproducción.
+
 ## 2026-12-01
 
 * **Actualizado**: Android Auto usa el reproductor de `MusicService` (una sola instancia) y

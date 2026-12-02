@@ -88,6 +88,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
 
     private inner class LibraryCallback : MediaLibrarySession.Callback {
 
+        @OptIn(UnstableApi::class)
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -190,17 +191,43 @@ class PlyrMediaLibraryService : MediaLibraryService() {
             startIndex: Int,
             startPositionMs: Long
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-            val resolved = mediaItems.map { item ->
-                if (item.mediaId.startsWith(TRACK_PREFIX)) {
-                    val trackId = item.mediaId.removePrefix(TRACK_PREFIX)
-                    item.buildUpon().setUri(LazyTrackSource.uriFor(trackId)).build()
-                } else {
-                    item
+            val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+            serviceScope.launch {
+                try {
+                    // El coche solo manda el mediaId: sin metadatos el reproductor
+                    // no tiene título (notificación "plyr is running", tarjeta sin nombre).
+                    val tracks = allTracks().associateBy { it.id }
+                    val resolved = mediaItems.mapIndexed { index, item ->
+                        if (!item.mediaId.startsWith(TRACK_PREFIX)) return@mapIndexed item
+                        val trackId = item.mediaId.removePrefix(TRACK_PREFIX)
+                        val track = tracks[trackId]
+                        // Portada solo de la pista que empieza: una por ítem retrasaría la respuesta.
+                        val artwork = if (index == startIndex) {
+                            track?.youtubeVideoId?.let { CarArtwork.forVideo(this@PlyrMediaLibraryService, it) }
+                        } else {
+                            null
+                        }
+                        MediaItem.Builder()
+                            .setMediaId(item.mediaId)
+                            .setUri(LazyTrackSource.uriFor(trackId))
+                            .setMediaMetadata(
+                                MediaMetadata.Builder()
+                                    .setTitle(track?.name ?: item.mediaMetadata.title)
+                                    .setArtist(track?.artists ?: item.mediaMetadata.artist)
+                                    .setIsPlayable(true)
+                                    .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                                    .artwork(artwork)
+                                    .build()
+                            )
+                            .build()
+                    }
+                    future.set(MediaSession.MediaItemsWithStartPosition(resolved, startIndex, startPositionMs))
+                } catch (t: Throwable) {
+                    Log.e(TAG, "onSetMediaItems error", t)
+                    future.setException(t)
                 }
             }
-            return Futures.immediateFuture(
-                MediaSession.MediaItemsWithStartPosition(resolved, startIndex, startPositionMs)
-            )
+            return future
         }
     }
 
@@ -242,6 +269,13 @@ class PlyrMediaLibraryService : MediaLibraryService() {
         }
     }
 
+    private suspend fun allTracks(): List<TrackEntity> {
+        val repo = PlaylistLocalRepository(this)
+        return repo.getAllPlaylists()
+            .flatMap { repo.getTracksByPlaylistSync(it.remoteId) }
+            .distinctBy { it.id }
+    }
+
     private suspend fun searchTracks(query: String): List<TrackEntity> {
         val repo = PlaylistLocalRepository(this)
         return PlaylistLocalRepository.visiblePlaylists(repo.getAllPlaylists())
@@ -261,7 +295,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
                     .setTitle(pl.name)
                     .setSubtitle("${pl.trackCount} pistas")
                     .setMediaType(MediaMetadata.MEDIA_TYPE_PLAYLIST)
-                    .setExtras(styleHints(playable = GRID))
+                    .setExtras(styleHints(playable = gridStyle()))
                     .artwork(artwork)
                     .build()
             )
@@ -286,13 +320,13 @@ class PlyrMediaLibraryService : MediaLibraryService() {
     }
 
     private fun rootNode(): MediaItem =
-        folderNode(ROOT_ID, "plyr", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, styleHints(browsable = CATEGORY_GRID))
+        folderNode(ROOT_ID, "plyr", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, styleHints(browsable = categoryGridStyle()))
 
     private fun listasNode(): MediaItem =
-        folderNode(PLAYLISTS_NODE, "Listas", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, styleHints(browsable = CATEGORY_GRID))
+        folderNode(PLAYLISTS_NODE, "Listas", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, styleHints(browsable = categoryGridStyle()))
 
     private fun favoritasNode(): MediaItem =
-        folderNode(LIKED_NODE, "Favoritas", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, styleHints(playable = GRID))
+        folderNode(LIKED_NODE, "Favoritas", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, styleHints(playable = gridStyle()))
 
     private fun folderNode(id: String, title: String, mediaType: Int, extras: Bundle): MediaItem =
         MediaItem.Builder()
@@ -309,6 +343,13 @@ class PlyrMediaLibraryService : MediaLibraryService() {
             .build()
 
     /** Indica a Android Auto cómo pintar los hijos de este nodo: rejilla o lista. */
+    @OptIn(UnstableApi::class)
+    private fun gridStyle(): Int = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM
+
+    @OptIn(UnstableApi::class)
+    private fun categoryGridStyle(): Int = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_CATEGORY_GRID_ITEM
+
+    @OptIn(UnstableApi::class)
     private fun styleHints(browsable: Int? = null, playable: Int? = null): Bundle = Bundle().apply {
         browsable?.let { putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, it) }
         playable?.let { putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_PLAYABLE, it) }
@@ -320,6 +361,7 @@ class PlyrMediaLibraryService : MediaLibraryService() {
     private suspend fun <T> List<T>.mapConcurrently(transform: suspend (T) -> MediaItem): List<MediaItem> =
         coroutineScope { map { async { transform(it) } }.awaitAll() }
 
+    @OptIn(UnstableApi::class)
     companion object {
         const val ROOT_ID = "root"
         const val PLAYLISTS_NODE = "playlists"
@@ -328,8 +370,6 @@ class PlyrMediaLibraryService : MediaLibraryService() {
         private const val TRACK_PREFIX = "tr_"
         private const val SESSION_ID = "plyr-auto"
         private const val CONTENT_STYLE_SUPPORTED = "android.media.browse.CONTENT_STYLE_SUPPORTED"
-        private val GRID = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM
-        private val CATEGORY_GRID = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_CATEGORY_GRID_ITEM
         private const val TAG = "PlyrMediaLib"
     }
 }

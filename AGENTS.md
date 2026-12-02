@@ -102,6 +102,14 @@ dentro del repo. `./run.sh clean` lo borra.
     están ignorados; no los imprimas ni los commitees.
 11. **No inventes verificación.** En `okf/`, `generated.by` dice quién escribió
     y `verified` solo lo firma un humano o una herramienta con evidencia real.
+12. **Los servicios de reproducción son críticos.** Un fallo en `service/`,
+    `player/`, el manifest o Android Auto cierra la app entera y los tests JVM
+    no lo ven. Toda `MediaSession`/`MediaLibrarySession` lleva `setId` único
+    (`guards.sh` lo exige). Estos cambios necesitan el
+    [smoke de reproducción](okf/playbooks/playback-smoke.md).
+13. **Nada se publica sin CI verde en el commit publicado.** `auto-release.yml`
+    hoy no lo comprueba; hasta que se cierre, es paso manual. Ver
+    [seguridad de las releases](okf/constraints/release-safety.md).
 
 ## Quiero cambiar X → empiezo por
 

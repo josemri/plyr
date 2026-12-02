@@ -112,6 +112,40 @@ else
     ok "sin módulos fantasma"
 fi
 
+section "Sesiones de Media3 con ID explícito y único"
+# Media3 lanza IllegalStateException("Session ID must be unique") al crear una
+# segunda sesión con el mismo ID en el proceso (el por defecto es ""). Ese fallo
+# cerró la app en v1.6.5/v1.6.6 justo al arrancar la reproducción.
+session_files="$(rg -l 'Session\.Builder\(' app/src/main 2>/dev/null || true)"
+missing_id=""
+for file in $session_files; do
+    builders="$(rg -c 'Session\.Builder\(' "$file" || true)"
+    ids="$(rg -c '\.setId\(' "$file" || true)"
+    if [[ "${ids:-0}" -lt "${builders:-0}" ]]; then
+        missing_id+="$file (sin setId por cada Session.Builder)"$'\n'
+    fi
+done
+empty_id="$(rg -n 'setId\(""\)|SESSION_ID = ""' app/src/main 2>/dev/null || true)"
+duplicated_ids="$(rg -o --no-filename '(const val|private const val) SESSION_ID = "[^"]+"' app/src/main 2>/dev/null \
+    | sort | uniq -d || true)"
+if [[ -n "$missing_id" ]]; then
+    fail "sesión Media3 sin setId explícito" "$missing_id"
+elif [[ -n "$empty_id" ]]; then
+    fail "sesión Media3 con ID vacío" "$empty_id"
+elif [[ -n "$duplicated_ids" ]]; then
+    fail "dos sesiones Media3 comparten ID" "$duplicated_ids"
+else
+    ok "cada sesión Media3 tiene un ID propio"
+fi
+
+section "Trabajo bloqueante en el reproductor"
+violations="$(rg -n --glob '*.kt' 'runBlocking' app/src/main/java/com/plyr/player app/src/main/java/com/plyr/service 2>/dev/null || true)"
+if [[ -n "$violations" ]]; then
+    warn "runBlocking en reproducción o servicios: solo en hilos de carga, nunca en el hilo principal" "$violations"
+else
+    ok "sin runBlocking en reproducción ni servicios"
+fi
+
 section "Versión"
 if git rev-parse --git-dir >/dev/null 2>&1; then
     version_diff="$(git diff -U0 HEAD -- app/build.gradle.kts 2>/dev/null | grep -E '^[+-].*(versionCode|versionName)' || true)"

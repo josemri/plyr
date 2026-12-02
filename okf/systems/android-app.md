@@ -57,6 +57,27 @@ La UI no crea reproductores. `PlaybackRequester` / `MusicService` mandan, y
 `PlayerViewModel` aplica la lógica de `:core` (`QueueEngine`, `QueueIndex`,
 `WindowState`, `IdlePlayback`). Ver [cola y ventana](../domain/queue-and-window.md).
 
+## Sesiones Media3 y Android Auto
+
+Hay dos servicios sobre el **mismo** `ExoPlayer` y cada uno crea su sesión:
+
+| Servicio | Sesión | `setId` |
+|---|---|---|
+| `MusicService` | `MediaSession` (notificación, auriculares, sistema) | `plyr-playback` |
+| `PlyrMediaLibraryService` | `MediaLibrarySession` (árbol para Android Auto) | `plyr-auto` |
+
+Media3 rechaza dos sesiones con el mismo ID en el proceso. El ID por defecto es
+`""`, así que omitir `setId` provocó el crash de v1.6.5/v1.6.6. Ver
+[seguridad de las releases](../constraints/release-safety.md).
+
+- `PlyrMediaLibraryService` se enlaza a `MusicService` y monta su sesión cuando
+  el enlace se completa. No crea reproductor propio.
+- La resolución de pistas de Android Auto es perezosa: el item lleva
+  `plyr-track://<id>` y `LazyTrackSource` lo resuelve en el hilo de carga de
+  ExoPlayer. Ese hilo no debe dejar escapar excepciones que no sean `IOException`.
+- Los tests JVM no cubren estos servicios. Para tocarlos, el
+  [smoke de reproducción](../playbooks/playback-smoke.md) es obligatorio.
+
 # Reglas
 
 - No importar `com.plyr.desktop.*`.

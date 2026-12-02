@@ -72,6 +72,7 @@ class MusicService : Service() {
         const val ACTION_PREV = "io.github.josemri.plyr.action.PREV"
         const val ACTION_PLAY_PAUSE = "io.github.josemri.plyr.action.PLAY_PAUSE"
         const val ACTION_NEXT = "io.github.josemri.plyr.action.NEXT"
+        const val SESSION_ID = "plyr-playback"
     }
 
     override fun onCreate() {
@@ -138,6 +139,9 @@ class MusicService : Service() {
         if (mediaSession != null) return
 
         mediaSession = MediaSession.Builder(this, QueueAwarePlayer(player) { hasNextInQueueProvider() })
+            // Media3 lanza IllegalStateException si dos sesiones del proceso comparten ID
+            // (el por defecto es ""). La biblioteca de Android Auto usa otro ID.
+            .setId(SESSION_ID)
             .setSessionActivity(
                 PendingIntent.getActivity(
                     this, 0,

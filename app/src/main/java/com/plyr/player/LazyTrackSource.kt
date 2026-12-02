@@ -33,11 +33,21 @@ object LazyTrackSource {
     fun dataSourceFactory(context: Context): DataSource.Factory =
         ResolvingDataSource.Factory(DefaultDataSource.Factory(context)) { spec -> resolve(context, spec) }
 
+    /**
+     * Corre en el hilo de carga de ExoPlayer. Cualquier excepción que no sea
+     * `IOException` se propaga como fallo de la app, así que se convierte aquí
+     * en un error de reproducción de la pista, no en un cierre.
+     */
     private fun resolve(context: Context, spec: DataSpec): DataSpec {
         if (spec.uri.scheme != SCHEME) return spec
         val trackId = spec.uri.authority ?: throw IOException("Pista sin id")
-        val source = runBlocking { sourceFor(context, trackId) }
-            ?: throw IOException("Sin fuente reproducible para la pista")
+        val source = try {
+            runBlocking { sourceFor(context, trackId) }
+        } catch (e: IOException) {
+            throw e
+        } catch (e: Exception) {
+            throw IOException("Fallo resolviendo la pista", e)
+        } ?: throw IOException("Sin fuente reproducible para la pista")
         return spec.buildUpon().setUri(source).build()
     }
 

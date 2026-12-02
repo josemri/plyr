@@ -7,7 +7,7 @@ Todas se pueden ejecutar directamente o a través de `./run.sh`.
 |---|---|
 | `doctor.sh` | Diagnóstico de JDK, SDK, adb, libvlc, Python, git y red. No instala nada. |
 | `verify.sh` | `fast`, `unit`, `analysis`, `full`, `changed`. Réplica de la matriz de CI. |
-| `guards.sh` | Imports prohibidos, prints, baselines, módulos fantasma, versión, tests ausentes. |
+| `guards.sh` | Imports prohibidos, prints, baselines, módulos fantasma, versión, tests ausentes, sesiones Media3 con `setId` único y `runBlocking` en reproducción. |
 | `okf_check.py` | Valida el bundle OKF: frontmatter, `type`, enlaces, `resource:`, tests, vigencia, `verified`. |
 | `okf_map.py` | Genera `okf/maps/repo-map.md`; `--check` falla si está desfasado e imprime el diff. Ignora `versionCode`/`versionName`, que gestiona la release. |
 | `release_bump.py` | Resuelve `patch`/`minor`/`major`/`skip` desde las etiquetas `release:*` de un PR. |
