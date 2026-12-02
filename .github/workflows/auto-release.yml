@@ -40,8 +40,11 @@ jobs:
         run: |
           set -uo pipefail
           for attempt in $(seq 1 40); do
-            state="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&event=push&per_page=5" \
-              --jq '.workflow_runs[0] | "\(.status // "none") \(.conclusion // "none") \(.html_url // "")"')"
+            # Los filtros `head_sha`/`branch` de la API no devuelven runs recientes de
+            # forma fiable: se lista sin filtros y se selecciona el SHA en jq.
+            state="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?per_page=50" \
+              --jq "[.workflow_runs[] | select(.head_sha == \"$SHA\" and .event == \"push\")][0]
+                | \"\(.status // \"none\") \(.conclusion // \"none\") \(.html_url // \"\")\"")"
             read -r status conclusion url <<<"$state"
             echo "Intento $attempt: CI status=$status conclusion=$conclusion $url"
             if [[ "$status" == "completed" ]]; then
