@@ -65,3 +65,6 @@ tests: [scripts/ai/verify.sh, scripts/ai/guards.sh]
 - Si un test falla por entorno (sin red, sin VLC), dilo y distingue “omitido” de
   “fallido”.
 - Un bug corregido deja un test que falla antes del arreglo.
+- El mapa del repo cuenta líneas: tras cualquier cambio en un `.kt` ejecuta
+  `./run.sh map` y `./run.sh okf-check` antes del commit. Si no, CI falla en
+  el job `guardrails`.

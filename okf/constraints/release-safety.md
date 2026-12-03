@@ -32,7 +32,9 @@ mata el proceso.
   que vieron fue un `@OptIn` que faltaba.
 - **Release**: hasta esta corrección, `auto-release.yml` no esperaba a que CI
   pasara en el commit que publica. Un PR mergeado con CI roja se publicaba igual.
-  Ahora lo bloquea el job `ci-gate`.
+  Se añadió un job `ci-gate` que lo bloqueaba, pero GitHub no entregaba de forma
+  fiable los eventos de CI y la consulta no encontraba el run del commit, así que
+  se retiró temporalmente (PR #31).
 
 # Reglas
 
@@ -49,10 +51,10 @@ mata el proceso.
    `app/src/main/java/com/plyr/service`, `player`, el manifest o Android Auto
    necesita el [smoke de reproducción](../playbooks/playback-smoke.md) antes de
    etiquetar la release. El PR declara si se hizo y en qué dispositivo.
-4. **CI verde en el commit publicado.** El job `ci-gate` de `auto-release.yml`
-   espera la ejecución de `ci.yml` del commit de `main` y bloquea `release` si no
-   termina en `success` (o si no termina en ~20 minutos). Quitarlo o debilitarlo
-   requiere permiso explícito del usuario.
+4. **CI verde en el commit publicado.** Hoy es un paso manual: se mira que CI del
+   commit de `main` esté en `success` antes de lanzar `auto-release`. El gate
+   automático (`ci-gate`) se reintroducirá cuando los eventos de GitHub sean
+   fiables. Reintroducirlo requiere permiso explícito del usuario.
 5. **Un crash se investiga antes de publicar otro arreglo.** Con el log en la
    mano (`FATAL EXCEPTION`, `Session ID must be unique`, stack del servicio) se
    escribe el test o el guardarraíl que lo habría parado, en la misma rama.
