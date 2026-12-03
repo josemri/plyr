@@ -5,9 +5,9 @@ description: Estadísticas generadas desde el árbol real (módulos, source sets
 resource: repo://.
 tags: [mapa, generado, estadisticas]
 module: repo
-generated: { by: tool:okf-map/1.0, at: 2026-12-02T00:00:00Z }
+generated: { by: tool:okf-map/1.0, at: 2026-12-03T00:00:00Z }
 status: stable
-stale_after: 2027-05-31
+stale_after: 2027-06-01
 ---
 
 # Cómo se genera
@@ -27,7 +27,7 @@ código manda y el mapa se regenera.
 | `app/src/main` | 79 | 16486 |
 | `app/src/test` | 14 | 1625 |
 | `core/src/commonMain` | 31 | 2496 |
-| `core/src/jvmSharedMain` | 15 | 2465 |
+| `core/src/jvmSharedMain` | 15 | 2466 |
 | `core/src/commonTest` | 23 | 2602 |
 | `core/src/jvmTest` | 14 | 2602 |
 | `desktop/src/main` | 73 | 12406 |
@@ -75,8 +75,8 @@ código manda y el mapa se regenera.
 | compileSdk | `37` |
 | targetSdk | `36` |
 | minSdk | `24` |
-| versionCode | `23` |
-| versionName | `1.6.6` |
+| versionCode | `24` |
+| versionName | `1.7.0` |
 | Room version | `8` |
 | FORMAT_VERSION | `1` |
 
