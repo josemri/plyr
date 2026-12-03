@@ -1,9 +1,9 @@
 ---
 type: Proposal
 title: "MusicService posee el reproductor"
-description: "Plan futuro para mover la propiedad del reproductor al servicio Android, habilitando Android Auto. NO implementado."
+description: "Plan para que MusicService posea el reproductor. Pasos 1, 4 y 5 implementados (v1.7.0); el 2, 3 y 6 siguen pendientes."
 resource: repo://okf/proposals/music-service-owns-player.md
-tags: [android, servicio, reproductor, propuesta, futuro, no-implementado]
+tags: [android, servicio, reproductor, propuesta, parcial]
 module: repo
 generated: { by: human:josep, at: 2026-11-24T00:00:00Z }
 status: draft
@@ -51,6 +51,6 @@ Mover la propiedad del `ExoPlayer` y de la cola de reproducción al `MusicServic
 
 ## Alcance de este PR
 
-Solo documentación del plan. La implementación se hará en PRs posteriores, empezando por el paso 1.
+Documentación del plan. Estado: pasos 1, 4 y 5 implementados; pendientes 2, 3 y 6.
 EOF
 echo written

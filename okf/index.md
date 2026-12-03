@@ -55,8 +55,8 @@ humanos y agentes. Abre solo los conceptos relevantes para tu tarea.
 * [Mapa del repositorio](maps/repo-map.md) — generado desde el árbol real; no editar a mano.
 * [Glosario](glossary.md) — términos, IDs `M*`/`B*` y nombres que se repiten.
 
-## Propuestas (no implementadas)
+## Propuestas y planes
 
 * [Port a navegador](proposals/web-port.md) — plan futuro; **no** es arquitectura actual.
-* [MusicService posee el reproductor](proposals/music-service-owns-player.md) — plan futuro para Android Auto y desacoplamiento.
+* [MusicService posee el reproductor](proposals/music-service-owns-player.md) — parcialmente implementado: el servicio ya posee el reproductor; falta desacoplar PlayerViewModel.
 * [Orquestador puro de PlayerViewModel](proposals/player-viewmodel-orchestrator.md) — plan futuro para tests de cola sin dispositivo.
