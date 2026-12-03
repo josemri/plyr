@@ -33,7 +33,8 @@ object ImportArchive {
      *
      * @throws IOException si el flujo no es un ZIP legible, si no contiene el
      *   manifiesto, o si se superan los límites de tamaño.
-     */    @Throws(IOException::class)
+     */
+    @Throws(IOException::class)
     fun read(input: InputStream): Map<String, ByteArray> {
         val entries = mutableMapOf<String, ByteArray>()
         var total = 0L
