@@ -34,7 +34,7 @@ Stream any song, build playlists, share them with a QR code, sync across devices
 - [ ] **Tests** — run instrumented tests on a device: QrCode, DataImporter. No emulator job in CI yet.
 - [ ] **Flaky test** — `PlaylistsScreenTest.laRejillaMuestraLasListasYElBotonDeVolver` failed once in CI with `UncaughtExceptionsBeforeTest` (an uncaught coroutine exception leaked from another test in the same JVM). It passed on rerun and locally; the source is not yet identified.
 - [ ] **Release safety** — restore the automatic CI gate in `auto-release.yml` (removed temporarily because GitHub event delivery was unreliable).
-- [ ] **Security** — dependency vulnerability scan in CI.
+- [x] **Security** — dependency graph and review in CI (`dependencies` job).
 - [x] **Backup** — `allowBackup="true"` is intentional: Auto Backup includes the database and covers and excludes device-bound config (`backup_rules.xml`, `data_extraction_rules.xml`).
 - [x] **Build hygiene** — compiler warnings removed, Gradle/AGP/Kotlin migrated.
 
