@@ -2,6 +2,7 @@ package com.plyr.desktop.playlists
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -113,6 +114,7 @@ class PlaylistsScreenTest {
             }
         }
 
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("screen_PLAYLISTS").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("screen_PLAYLISTS").assertIsDisplayed()
         onNodeWithTag("playlist_item_p1").assertIsDisplayed()
         onNodeWithTag("playlists_create").assertIsDisplayed()
@@ -135,6 +137,7 @@ class PlaylistsScreenTest {
             }
         }
 
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("back_from_PLAYLISTS").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("back_from_PLAYLISTS").performClick()
         assertTrue(wentBack)
     }
@@ -151,6 +154,7 @@ class PlaylistsScreenTest {
             }
         }
 
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("playlists_create").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("playlists_create").performClick()
         onNodeWithTag("create_playlist_confirm").assertIsDisplayed()
     }
