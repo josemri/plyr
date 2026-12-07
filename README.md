@@ -28,9 +28,13 @@ Stream any song, build playlists, share them with a QR code, sync across devices
 ## roadmap
 
 - [ ] **Web port** — browser client (proposal in `okf/proposals/web-port.md`).
-- [ ] **Android Auto** — descriptor, library and playback implemented; pending device validation.
-- [ ] **Architecture** — `PlayerViewModel` orchestration and `MusicService` owning the player (partially done).
-- [ ] **Tests** — run instrumented tests on a device: QrCode, DataImporter.
+- [x] **Android Auto** — library and playback shipped in v1.7.0. Pending: validation in a real car or Desktop Head Unit (only tested on a phone so far).
+- [x] **Architecture: `MusicService` owns the player** — the service creates and holds the shared `ExoPlayer`.
+- [ ] **Architecture: `PlayerViewModel` orchestration** — still ~1000 lines; plan in `okf/proposals/player-viewmodel-orchestrator.md`.
+- [ ] **Tests** — run instrumented tests on a device: QrCode, DataImporter. No emulator job in CI yet.
+- [ ] **Flaky test** — `PlaylistsScreenTest.laRejillaMuestraLasListasYElBotonDeVolver` failed once in CI with `UncaughtExceptionsBeforeTest` (an uncaught coroutine exception leaked from another test in the same JVM). It passed on rerun and locally; the source is not yet identified.
+- [ ] **Release safety** — restore the automatic CI gate in `auto-release.yml` (removed temporarily because GitHub event delivery was unreliable).
+- [ ] **Security** — dependency vulnerability scan in CI; decide on `allowBackup` (currently `true`).
 - [x] **Build hygiene** — compiler warnings removed, Gradle/AGP/Kotlin migrated.
 
 ## license
