@@ -1,6 +1,8 @@
 package com.plyr.desktop.playlists
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -152,12 +154,13 @@ class PlaylistDetailViewTest {
         // envuelve en una `Column` igual que hace `PlaylistsScreen`; si no, los
         // hijos se solaparían en (0,0) y los clics acertarían al nodo de encima.
         setContent {
+            val state by controller.state.collectAsState()
             PlyrTheme {
                 Column {
                     PlaylistDetailView(
                         controller = controller,
                         downloadController = download,
-                        state = controller.state.value,
+                        state = state,
                         onPlayTracks = { _, _ -> },
                         onBack = {},
                     )
@@ -165,6 +168,7 @@ class PlaylistDetailViewTest {
             }
         }
 
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("playlist_download").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("playlist_download").assertIsDisplayed()
         onNodeWithTag("playlist_download").performClick()
 
@@ -181,6 +185,7 @@ class PlaylistDetailViewTest {
         }
 
         // Borrar la descarga de una sola pista.
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("track_delete_download_r_t1").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("track_delete_download_r_t1").performClick()
         waitUntil(timeoutMillis = 5_000) { !downloadStore.isDownloaded("vidA") }
         waitUntil(timeoutMillis = 5_000) {
@@ -196,12 +201,13 @@ class PlaylistDetailViewTest {
         var randomTracks: List<TrackRecord>? = null
 
         setContent {
+            val state by controller.state.collectAsState()
             PlyrTheme {
                 Column {
                     PlaylistDetailView(
                         controller = controller,
                         downloadController = downloadController(),
-                        state = controller.state.value,
+                        state = state,
                         onPlayTracks = { _, _ -> },
                         onBack = {},
                         isRandomizing = false,
@@ -211,6 +217,7 @@ class PlaylistDetailViewTest {
             }
         }
 
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("playlist_random").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("playlist_random").assertIsDisplayed()
         onNodeWithTag("playlist_random").performClick()
 
@@ -223,12 +230,13 @@ class PlaylistDetailViewTest {
         var stopped = false
 
         setContent {
+            val state by controller.state.collectAsState()
             PlyrTheme {
                 Column {
                     PlaylistDetailView(
                         controller = controller,
                         downloadController = downloadController(),
-                        state = controller.state.value,
+                        state = state,
                         onPlayTracks = { _, _ -> },
                         onBack = {},
                         isRandomizing = true,
@@ -238,6 +246,7 @@ class PlaylistDetailViewTest {
             }
         }
 
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("playlist_random").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("playlist_random").performClick()
 
         assertTrue(stopped)
@@ -250,12 +259,13 @@ class PlaylistDetailViewTest {
         val found = PlayerTrack(id = "vid_x", title = "Nueva", artist = "Art", videoId = "vid_x")
 
         setContent {
+            val state by controller.state.collectAsState()
             PlyrTheme {
                 Column {
                     PlaylistDetailView(
                         controller = controller,
                         downloadController = downloadController(),
-                        state = controller.state.value,
+                        state = state,
                         onPlayTracks = { _, _ -> },
                         onBack = {},
                         searchTracks = { listOf(found) },
@@ -264,6 +274,7 @@ class PlaylistDetailViewTest {
             }
         }
 
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("playlist_add_search").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("playlist_add_search").performTextInput("nueva")
         onNodeWithTag("playlist_add_search_button").performClick()
         onNodeWithTag("playlist_add_result_0").performClick()
@@ -279,12 +290,13 @@ class PlaylistDetailViewTest {
         var queued: TrackRecord? = null
 
         setContent {
+            val state by controller.state.collectAsState()
             PlyrTheme {
                 Column {
                     PlaylistDetailView(
                         controller = controller,
                         downloadController = downloadController(),
-                        state = controller.state.value,
+                        state = state,
                         onPlayTracks = { _, _ -> },
                         onBack = {},
                         onAddToQueue = { queued = it },
@@ -293,6 +305,7 @@ class PlaylistDetailViewTest {
             }
         }
 
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("track_menu_r_t1").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("track_menu_r_t1").performClick()
         onNodeWithTag("track_add_queue", useUnmergedTree = true).performClick()
         assertEquals("r_t1", queued?.remoteTrackId)
@@ -307,12 +320,13 @@ class PlaylistDetailViewTest {
         seedShareablePlaylist()
 
         setContent {
+            val state by controller.state.collectAsState()
             PlyrTheme {
                 Column {
                     PlaylistDetailView(
                         controller = controller,
                         downloadController = downloadController(),
-                        state = controller.state.value,
+                        state = state,
                         onPlayTracks = { _, _ -> },
                         onBack = {},
                     )
@@ -321,6 +335,7 @@ class PlaylistDetailViewTest {
         }
 
         // El atrás va a la izquierda del `rnd` (M33) y el play all desaparece.
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("back_from_playlist_detail").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("back_from_playlist_detail").assertIsDisplayed()
         onNodeWithTag("playlist_random").assertIsDisplayed()
         assertTrue(onAllNodesWithTag("playlist_play_all").fetchSemanticsNodes().isEmpty())
@@ -336,12 +351,13 @@ class PlaylistDetailViewTest {
         seedShareablePlaylist()
 
         setContent {
+            val state by controller.state.collectAsState()
             PlyrTheme {
                 Column {
                     PlaylistDetailView(
                         controller = controller,
                         downloadController = downloadController(),
-                        state = controller.state.value,
+                        state = state,
                         onPlayTracks = { _, _ -> },
                         onBack = {},
                     )
@@ -350,6 +366,7 @@ class PlaylistDetailViewTest {
         }
 
         // `~` delante y en su propio nodo, para colgarla del título en Android.
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("playlist_description").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("playlist_description").assertIsDisplayed()
         onNodeWithTag("playlist_description").assertTextEquals("~Imported from Spotify")
     }
