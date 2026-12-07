@@ -198,3 +198,37 @@ jobs:
         # Comprueba que jpackage + jlink + la configuración de Compose siguen
         # funcionando antes de una release (es el paso que más se rompe).
         run: ./gradlew :desktop:createDistributable --stacktrace
+
+  dependencies:
+    name: Dependencias (grafo y vulnerabilidades)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # En `push` a main envía el grafo de dependencias de Gradle a GitHub, que es
+    # lo que alimenta las alertas. En `pull_request` revisa que el PR no añada
+    # dependencias con vulnerabilidades de severidad alta o crítica.
+    permissions:
+      contents: write
+      pull-requests: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Enviar grafo de dependencias
+        if: github.event_name == 'push'
+        uses: gradle/actions/dependency-submission@v4
+        env:
+          DEPENDENCY_GRAPH_INCLUDE_CONFIGURATIONS: 'runtimeClasspath,releaseRuntimeClasspath'
+
+      - name: Revisar dependencias del PR
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
