@@ -10,11 +10,14 @@ name: Release on merge
 #
 # Sin etiqueta se usa `patch`. Si hay varias, gana la mayor.
 #
-# Se usa `pull_request_target` (no `pull_request`) porque el token de un PR
-# desde un fork es de solo lectura; aquí no se ejecuta código del PR, solo se
-# lee su payload y se hace checkout de `main`.
+# Se usa `pull_request` y no `pull_request_target`: GitHub bloquea
+# `pull_request_target` en repos públicos por defecto y el workflow no arrancaba
+# (startup_failure). Solo se procesan PR desde ramas del propio repositorio
+# (el `if` descarta forks), así que el token tiene permisos de escritura.
+# Aquí no se ejecuta código del PR: solo se lee su payload y se hace checkout
+# de `main`.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
@@ -26,7 +29,8 @@ jobs:
     name: Disparar Auto Release
     if: >-
       github.event.pull_request.merged == true &&
-      github.event.pull_request.base.ref == 'main'
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

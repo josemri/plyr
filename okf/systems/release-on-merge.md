@@ -52,8 +52,9 @@ rama fix/... --commit--> PR a main --CI verde--> merge
                               APK + escritorio + tag + release + bump en main
 ```
 
-1. `release-on-merge.yml` se dispara con `pull_request_target: closed`.
-2. Solo continúa si `merged == true` y la base es `main`.
+1. `release-on-merge.yml` se dispara con `pull_request: closed`.
+2. Solo continúa si `merged == true`, la base es `main` y el PR sale de una rama
+   del propio repositorio (no de un fork).
 3. `scripts/ai/release_bump.py` lee las etiquetas del payload y devuelve
    `patch`, `minor`, `major` o `skip`.
 4. Si no es `skip`, ejecuta:
@@ -61,9 +62,10 @@ rama fix/... --commit--> PR a main --CI verde--> merge
 
 # Detalles de implementación
 
-- Se usa `pull_request_target` en vez de `pull_request` porque el token de un PR
-  desde un fork es de solo lectura. El workflow **no ejecuta código del PR**:
-  solo lee su payload y hace checkout de `main`.
+- Se usa `pull_request` (no `pull_request_target`). GitHub bloquea
+  `pull_request_target` en repos públicos por defecto y el workflow fallaba con
+  `startup_failure` (PR #32 a #34). Los forks se descartan en el `if`. El workflow
+  **no ejecuta código del PR**: solo lee su payload y hace checkout de `main`.
 - Permisos: `actions: write` (para `workflow_dispatch`) y `contents: read`.
 - `GITHUB_TOKEN` sí puede disparar `workflow_dispatch`; no hace falta un PAT.
 - `auto-release.yml` ya tiene `concurrency: auto-release` y
