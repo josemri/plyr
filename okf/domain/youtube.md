@@ -8,7 +8,7 @@ module: core
 generated: { by: human:josep, at: 2026-11-05T00:00:00Z }
 status: stable
 stale_after: 2027-05-05
-tests: [core/src/jvmTest/kotlin/com/plyr/network/AudioUrlExtractionTest.kt, core/src/jvmTest/kotlin/com/plyr/network/NetworkSmokeTest.kt, core/src/jvmTest/kotlin/com/plyr/utils/NewPipeHolderTest.kt, core/src/jvmTest/kotlin/com/plyr/network/SimpleDownloaderLogRedactionTest.kt]
+tests: [core/src/jvmTest/kotlin/com/plyr/network/AudioUrlExtractionTest.kt, core/src/jvmTest/kotlin/com/plyr/network/NetworkSmokeTest.kt, core/src/jvmTest/kotlin/com/plyr/utils/NewPipeHolderTest.kt, core/src/jvmTest/kotlin/com/plyr/network/YouTubeSearchSelectionTest.kt, core/src/jvmTest/kotlin/com/plyr/network/SimpleDownloaderLogRedactionTest.kt]
 sources:
   - id: manager
     resource: repo://core/src/jvmSharedMain/kotlin/com/plyr/network/YouTubeManager.kt
@@ -27,12 +27,26 @@ listas, resolución de id por título/artista, extracción de URL de audio y cac
 
 | Función | Uso |
 |---|---|
-| `searchVideoId(query)` | Búsqueda rápida de un id. |
+| `searchVideoId(query)` | Búsqueda rápida de un id: el primer resultado reproducible (ver abajo). |
 | `resolveVideoId(name, artists, id)` | Resuelve una pista que llegó sin id. |
 | `searchVideos` / `searchAll` | Resultados paginados de vídeos y listas. |
 | `getPlaylistInfo` / `getPlaylistVideos` | Detalle de una lista de YouTube. |
 | `getAudioUrl(videoId, forceRefresh)` | URL reproducible (cacheada). |
 | `cachedUrl` / `invalidate` / `clearCache` | Gestión explícita de la caché. |
+
+# Qué resultado es reproducible
+
+Una búsqueda de canción puede devolver directos (`LIVE_STREAM`, duración `-1`) y
+Shorts antes que el vídeo buscado. Un directo no tiene duración: VLC lo abre
+sin longitud y la pista aparece como `0:00`. Por eso `firstPlayableVideoId` y
+`searchVideos` descartan directos, Shorts y vídeos sin duración
+(`YoutubeSearchSelection.kt`, con test en `YouTubeSearchSelectionTest`).
+
+# Cliente de extracción
+
+NewPipe Extractor v0.27.x quitó el cliente de iOS y los métodos de PO token de
+Android e iOS. `YouTubeManager` no fuerza ningún cliente: usa el que elige la
+librería. No vuelvas a llamar a `setFetchIosClient`.
 
 # Caché y timeouts
 

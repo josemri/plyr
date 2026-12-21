@@ -26,7 +26,7 @@ lifecycleRuntimeKtx = "2.11.0"
 activityCompose = "1.13.0"
 composeBom = "2026.09.00"
 media3Exoplayer = "1.11.1"
-newpipeExtractor = "v0.26.5"
+newpipeExtractor = "v0.27.2"
 okhttp = "5.5.1"
 roomRuntime = "2.8.5"
 

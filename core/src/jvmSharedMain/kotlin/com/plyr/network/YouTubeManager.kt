@@ -13,7 +13,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
-import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.util.concurrent.ConcurrentHashMap
 
@@ -98,10 +97,9 @@ object YouTubeManager {
             val searchExtractor = ServiceList.YouTube.getSearchExtractor(query)
             searchExtractor.fetchPage()
 
-            searchExtractor.initialPage.items
-                .filterIsInstance<org.schabi.newpipe.extractor.stream.StreamInfoItem>()
-                .firstOrNull()?.url
-                ?.let { UrlParser.extractYoutubeVideoId(it) }
+            firstPlayableVideoId(
+                searchExtractor.initialPage.items.filterIsInstance<StreamInfoItem>(),
+            )
         } catch (_: Exception) {
             null
         }
@@ -209,7 +207,7 @@ object YouTubeManager {
         val playlists = mutableListOf<YouTubePlaylistInfo>()
         for (item in items) {
             when (item) {
-                is StreamInfoItem -> if (videos.size < maxVideos) {
+                is StreamInfoItem -> if (videos.size < maxVideos && isPlayableSong(item)) {
                     audioItemFrom(item)?.let { videos.add(it) }
                 }
                 is PlaylistInfoItem -> if (playlists.size < maxPlaylists) {
@@ -415,7 +413,6 @@ object YouTubeManager {
             val extractor = ServiceList.YouTube
                 .getStreamExtractor("https://www.youtube.com/watch?v=$videoId")
 
-            YoutubeStreamExtractor.setFetchIosClient(true)
             extractor.fetchPage()
 
             val audioStreams = extractor.audioStreams
