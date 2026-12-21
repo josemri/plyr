@@ -5,9 +5,9 @@ description: Estadísticas generadas desde el árbol real (módulos, source sets
 resource: repo://.
 tags: [mapa, generado, estadisticas]
 module: repo
-generated: { by: tool:okf-map/1.0, at: 2026-12-07T00:00:00Z }
+generated: { by: tool:okf-map/1.0, at: 2026-12-21T00:00:00Z }
 status: stable
-stale_after: 2027-06-05
+stale_after: 2027-06-19
 ---
 
 # Cómo se genera
@@ -27,9 +27,9 @@ código manda y el mapa se regenera.
 | `app/src/main` | 79 | 16486 |
 | `app/src/test` | 14 | 1625 |
 | `core/src/commonMain` | 31 | 2496 |
-| `core/src/jvmSharedMain` | 15 | 2466 |
+| `core/src/jvmSharedMain` | 16 | 2479 |
 | `core/src/commonTest` | 23 | 2602 |
-| `core/src/jvmTest` | 14 | 2602 |
+| `core/src/jvmTest` | 15 | 2655 |
 | `desktop/src/main` | 73 | 12406 |
 | `desktop/src/test` | 51 | 7771 |
 
@@ -40,7 +40,7 @@ código manda y el mapa se regenera.
 | Android host | `app/src/test` | 14 | 129 |
 | Android instrumentado | `app/src/androidTest` | 3 | 5 |
 | core commonTest | `core/src/commonTest` | 23 | 245 |
-| core jvmTest | `core/src/jvmTest` | 14 | 178 |
+| core jvmTest | `core/src/jvmTest` | 15 | 182 |
 | escritorio | `desktop/src/test` | 51 | 337 |
 
 # Ficheros más grandes (solo `main`)
