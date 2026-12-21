@@ -107,10 +107,10 @@ dentro del repo. `./run.sh clean` lo borra.
     no lo ven. Toda `MediaSession`/`MediaLibrarySession` lleva `setId` único
     (`guards.sh` lo exige). Estos cambios necesitan el
     [smoke de reproducción](okf/playbooks/playback-smoke.md).
-13. **CI verde antes de publicar.** El gate automático de `auto-release.yml`
-    (`ci-gate`) se retiró temporalmente porque GitHub no entregaba los eventos de
-    CI de forma fiable. Hasta que vuelva, el agente comprueba a mano que CI del
-    commit publicado está en `success` antes de lanzar la release. Ver
+13. **Nada se publica sin CI verde en el commit publicado.** El job `ci-gate` de
+    `auto-release.yml` espera la ejecución de `ci.yml` (push) de ese commit y bloquea
+    `release` si no termina en `success`. Si el HEAD es un commit `[skip ci]` (bump de
+    una release anterior), sube al padre. No lo quites ni lo debilites. Ver
     [seguridad de las releases](okf/constraints/release-safety.md).
 
 ## Quiero cambiar X → empiezo por

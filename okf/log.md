@@ -8,7 +8,9 @@
   `IllegalStateException("Session ID must be unique")`. Ver
   `constraints/release-safety.md`.
 * **Añadido**: `constraints/release-safety.md` y `playbooks/playback-smoke.md`.
-* **Implementado y retirado**: job `ci-gate` en `auto-release.yml` (PR #29). No
+* **Restaurado**: job `ci-gate` en `auto-release.yml`, con consulta sin filtros y
+  salto de commits `[skip ci]`. Se retiró temporalmente en PR #31. Antes,
+  **implementado y retirado**: job `ci-gate` en `auto-release.yml` (PR #29). No
   encontraba el run de CI del commit publicado y bloqueó releases; se retiró
   temporalmente en PR #31. Hasta que vuelva, CI verde se comprueba a mano.
 * **Publicado**: v1.7.0 (`minor`), que incluye el arreglo del cierre en

@@ -51,10 +51,12 @@ mata el proceso.
    `app/src/main/java/com/plyr/service`, `player`, el manifest o Android Auto
    necesita el [smoke de reproducción](../playbooks/playback-smoke.md) antes de
    etiquetar la release. El PR declara si se hizo y en qué dispositivo.
-4. **CI verde en el commit publicado.** Hoy es un paso manual: se mira que CI del
-   commit de `main` esté en `success` antes de lanzar `auto-release`. El gate
-   automático (`ci-gate`) se reintroducirá cuando los eventos de GitHub sean
-   fiables. Reintroducirlo requiere permiso explícito del usuario.
+4. **CI verde en el commit publicado.** El job `ci-gate` de `auto-release.yml`
+   consulta las ejecuciones de `ci.yml` sin filtros de `head_sha` (los filtros no
+   devuelven runs recientes de forma fiable) y selecciona el SHA en `jq`. Si el HEAD
+   es un commit `[skip ci]` (bump de una release), sube por los padres hasta el
+   último commit con código. Quitarlo o debilitarlo requiere permiso explícito del
+   usuario.
 5. **Un crash se investiga antes de publicar otro arreglo.** Con el log en la
    mano (`FATAL EXCEPTION`, `Session ID must be unique`, stack del servicio) se
    escribe el test o el guardarraíl que lo habría parado, en la misma rama.
