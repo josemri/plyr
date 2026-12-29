@@ -41,12 +41,31 @@ las etiquetas `release:*`. También se puede lanzar a mano
 
 1. **release**: calcula versión y changelog, hace bump en
    `app/build.gradle.kts`, decodifica el keystore, compila APK firmado, extrae
-   el informe R8 y crea una release **draft**.
-2. **desktop**: matriz Linux/Windows/macOS, construye instaladores, firma
-   Windows y notariza macOS.
-3. **publish**: commitea el bump, crea el tag, publica la release versionada y
-   refresca `latest`.
+   el informe R8 y crea una release **draft** con el APK.
+2. **desktop**: matriz Linux/Windows/macOS Apple Silicon, construye un único
+   instalable por SO, firma Windows y notariza macOS.
+3. **publish**: genera `sha256SUM.txt` con los cuatro binarios, commitea el
+   bump, crea el tag, publica la release versionada y refresca `latest` con
+   los mismos 5 ficheros.
 4. **cleanup**: si algo falla, borra draft y tag.
+
+# Assets y notas
+
+Cada release (la versionada y `latest`) publica exactamente **5 ficheros**:
+
+| Fichero | Origen |
+|---|---|
+| `plyr.apk` | job `release` (APK firmado) |
+| `plyr-<versión>-<arch>.AppImage` | job `desktop` en `ubuntu-latest` |
+| `plyr-<versión>.msi` | job `desktop` en `windows-latest` |
+| `plyr-<versión>.dmg` | job `desktop` en `macos-15` (Apple Silicon) |
+| `sha256SUM.txt` | job `publish` (`sha256sum` de los cuatro binarios) |
+
+El título es `vX.X.X`. El cuerpo es solo el listado de commits
+(`- <asunto> (<hash>)`, sin encabezados) seguido de `**SHA-256:** \`<hash>\``
+del APK. No hay sección de instalación, tamaño del APK ni contador de commits.
+`sha256SUM.txt` se genera al final, cuando los cuatro binarios ya están en el
+borrador, y se verifica con `sha256sum -c sha256SUM.txt`.
 
 # Versionado
 

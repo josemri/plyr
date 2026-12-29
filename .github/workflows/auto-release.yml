@@ -20,7 +20,62 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Ninguna release sale sin CI verde en el commit exacto que se publica. Espera
+  # a la ejecución de `ci.yml` (evento push) de `github.sha` y falla si no termina
+  # en `success`. Si CI se cancela o no aparece, hay que relanzar CI y después
+  # auto-release.
+  ci-gate:
+    name: Esperar CI verde
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      checks: read
+
+    steps:
+      - name: Comprobar CI del commit publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          # El HEAD puede ser el commit de bump de una release anterior (`[skip ci]`,
+          # sin CI). Se sube por los padres hasta el último commit con código real.
+          while gh api "repos/$REPO/commits/$SHA" -q .commit.message | grep -q '\[skip ci\]'; do
+            SHA="$(gh api "repos/$REPO/commits/$SHA" -q '.parents[0].sha')"
+            echo "HEAD es un commit [skip ci]; se valida su padre $SHA"
+          done
+          for attempt in $(seq 1 40); do
+            # Los filtros `head_sha`/`branch` de la API no devuelven runs recientes de
+            # forma fiable: se lista sin filtros y se selecciona el SHA en jq.
+            if ! raw="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?per_page=50" 2>&1)"; then
+              echo "::error::La API de Actions falló: ${raw:0:300}"
+              exit 1
+            fi
+            state="$(jq -r --arg sha "$SHA" \
+              '[.workflow_runs[] | select(.head_sha == $sha and .event == "push")][0]
+                | "\(.status // "none") \(.conclusion // "none") \(.html_url // "")"' <<<"$raw")"
+            read -r status conclusion url <<<"$state"
+            echo "Intento $attempt: CI status=$status conclusion=$conclusion $url"
+            if [[ "$attempt" == "1" && "$status" == "none" ]]; then
+              echo "::warning::Sin ejecución de CI para $SHA en la primera lectura. Runs vistos: $(jq -r '[.workflow_runs[0:5][] | "\(.head_sha[0:9])/\(.event)/\(.status)"] | join(", ")' <<<"$raw")"
+            fi
+            if [[ "$status" == "completed" ]]; then
+              if [[ "$conclusion" == "success" ]]; then
+                echo "CI verde en $SHA: se puede publicar."
+                exit 0
+              fi
+              echo "::error::CI no está en verde en $SHA ($conclusion). No se publica."
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "::error::CI no terminó en ~20 minutos en $SHA. No se publica."
+          exit 1
+
   release:
+    needs: ci-gate
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -32,9 +87,7 @@ jobs:
       source_sha: ${{ github.sha }}
       # El job `publish` reconstruye con estos el cuerpo de la release `latest`,
       # que aquí ya no se toca: solo se actualiza cuando todo ha salido bien.
-      apk_size: ${{ steps.find_apk.outputs.apk_size }}
       apk_sha256: ${{ steps.find_apk.outputs.apk_sha256 }}
-      commit_count: ${{ steps.version.outputs.commit_count }}
       changelog: ${{ steps.version.outputs.changelog }}
 
     steps:
@@ -55,7 +108,7 @@ jobs:
         # el SDK. Si la resolución de plugins está rota (p. ej. una migración a
         # built-in Kotlin a medias), falla aquí en segundos con el error real,
         # antes de comprobar secretos, decodificar el keystore o lanzar los
-        # cinco builds de la release.
+        # cuatro builds de la release.
         #
         # La resolución de plugins depende de la red del runner y, a veces, de
         # una caché de Gradle obsoleta: un fallo transitorio (404/timeout en el
@@ -128,7 +181,6 @@ jobs:
           if [ -z "$CHANGELOG" ]; then
             CHANGELOG="- Sin cambios desde ${PREV_TAG:-el inicio}"
           fi
-          COMMIT_COUNT=$(printf '%s\n' "$CHANGELOG" | grep -c '^- ' || true)
 
           echo "Versión actual: ${CURRENT_NAME} (code ${CURRENT_CODE})"
           echo "Nueva versión:  ${NEXT_NAME} (code ${NEXT_CODE}) -> ${NEXT_TAG}"
@@ -139,7 +191,6 @@ jobs:
             echo "next_name=${NEXT_NAME}"
             echo "next_code=${NEXT_CODE}"
             echo "prev_tag=${PREV_TAG}"
-            echo "commit_count=${COMMIT_COUNT}"
             echo "changelog<<EOF"
             echo "$CHANGELOG"
             echo "EOF"
@@ -268,7 +319,6 @@ jobs:
           fi
 
           echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
-          echo "apk_size=$(du -h "$APK_PATH" | cut -f1)" >> "$GITHUB_OUTPUT"
           echo "apk_sha256=$(sha256sum "$APK_PATH" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "cert_sha256=$CERT_SHA256" >> "$GITHUB_OUTPUT"
 
@@ -278,7 +328,7 @@ jobs:
       # cualquier punto, la rama principal queda exactamente como estaba.
 
       - name: Create versioned release (draft)
-        # Se crea **en borrador**, invisible para los usuarios, mientras los cuatro
+        # Se crea **en borrador**, invisible para los usuarios, mientras los tres
         # runners de escritorio empaquetan y adjuntan sus instalables. Solo el job
         # `publish`, si todo ha ido bien, la hace pública; si algo falla, el job
         # `cleanup` la borra junto con el tag. Así nunca queda una release a medias.
@@ -287,24 +337,9 @@ jobs:
           tag_name: ${{ steps.version.outputs.next_tag }}
           name: ${{ steps.version.outputs.next_tag }}
           body: |
-            ## plyr ${{ steps.version.outputs.next_tag }}
-
-            **APK size:** ${{ steps.find_apk.outputs.apk_size }}
-            **SHA-256:** `${{ steps.find_apk.outputs.apk_sha256 }}`
-            **Commits:** ${{ steps.version.outputs.commit_count }}
-
-            ### Changelog
             ${{ steps.version.outputs.changelog }}
 
-            ---
-
-            ### Installation
-            **Android:** download `plyr.apk` and install it on your device. You may
-            need to enable "Install from unknown sources".
-            **Desktop:** download the installer for your OS — `.deb` (Debian/Ubuntu),
-            `.rpm` (Fedora/openSUSE), `.AppImage` (universal, works on Arch too),
-            `.msi` (Windows) or `.dmg` (macOS). The desktop version matches Android's.
-            Every platform ships with its own `.sha256` file to verify the download.
+            **SHA-256:** `${{ steps.find_apk.outputs.apk_sha256 }}`
           files: ${{ steps.find_apk.outputs.apk_path }}
           draft: true
           prerelease: false
@@ -315,36 +350,30 @@ jobs:
           {
             echo "## Release ${{ steps.version.outputs.next_tag }} created (draft)"
             echo ""
-            echo "- APK size: ${{ steps.find_apk.outputs.apk_size }}"
-            echo "- SHA-256: \`${{ steps.find_apk.outputs.apk_sha256 }}\`"
-            echo "- Commits: ${{ steps.version.outputs.commit_count }}"
+            echo "- SHA-256 (APK): \`${{ steps.find_apk.outputs.apk_sha256 }}\`"
             echo ""
             echo "Sigue en borrador: se publicará al final, si todos los jobs de"
             echo "escritorio terminan bien."
           } >> "$GITHUB_STEP_SUMMARY"
 
   desktop:
-    # La versión ya está incrementada y etiquetada: los instalables de escritorio
-    # se compilan desde ese tag y se adjuntan a la release, que sigue en **borrador**
-    # hasta que el job `publish` decide publicarla.
+    # La versión ya está incrementada: los instalables de escritorio se compilan
+    # desde el mismo commit del APK y se adjuntan a la release, que sigue en
+    # **borrador** hasta que el job `publish` decide publicarla.
     needs: release
-    timeout-minutes: ${{ matrix.timeout || 90 }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          # jpackage no compila en cruzado, así que cada arquitectura necesita su
-          # propio runner. macOS va por duplicado: Apple Silicon e Intel.
+          # Un instalable por SO: .AppImage (Linux), .msi (Windows) y .dmg
+          # (macOS Apple Silicon). jpackage no compila en cruzado.
           - os: ubuntu-latest
             platform: Linux x64
           - os: windows-latest
             platform: Windows x64
           - os: macos-15
             platform: macOS Apple Silicon
-            allow_failure: true
-            timeout: 15
-          - os: macos-15-intel
-            platform: macOS Intel
     # Secretos de firma. Si un secreto no existe llega vacío y el paso de firma
     # correspondiente se salta; la release se publica igual, sin firmar.
     #   macOS:   MACOS_SIGN_IDENTITY, MACOS_CERTIFICATE,
@@ -358,7 +387,6 @@ jobs:
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.allow_failure == true }}
 
     steps:
       - name: Checkout source commit
@@ -424,11 +452,6 @@ jobs:
           echo "MACOS_SIGN_KEYCHAIN=$keychain_path" >> "$GITHUB_ENV"
           rm -f "$cert_path"
 
-      - name: Install rpm tooling (Linux)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: sudo apt-get update && sudo apt-get install -y rpm
-
       - name: Validate app icon (macOS)
         # El `.icns` se genera en Linux con `packaging/make-icons.sh` (ImageMagick
         # no sabe escribirlo, así que lo monta un script en Python) y en local no
@@ -448,25 +471,17 @@ jobs:
           fi
           echo "icon.icns válido: $(ls "$work/app.iconset" | wc -l | tr -d ' ') tamaños"
 
-      - name: Build desktop installers for ${{ matrix.platform }}
+      - name: Build desktop installer for ${{ matrix.platform }}
         shell: bash
-        run: |
-          # Empaqueta todos los formatos del SO. Si algún formato opcional falla
-          # (p. ej. `.rpm` sin `rpmbuild`), se reintenta con los esenciales para no
-          # perder toda la release de escritorio por un solo formato.
-          if ! ./gradlew :desktop:packageDistributionForCurrentOS --no-daemon --stacktrace; then
-            echo "::warning::Falló el empaquetado completo; reintentando formatos esenciales"
-            ./gradlew :desktop:packageDeb :desktop:packageMsi :desktop:packageDmg --no-daemon --stacktrace
-          fi
+        run: ./gradlew :desktop:packageDistributionForCurrentOS --no-daemon --stacktrace
 
-      - name: Build universal AppImage (Linux)
+      - name: Build AppImage (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
           # El `TargetFormat.AppImage` de Compose es el `app-image` de jpackage (un
           # directorio), así que se envuelve en un `.AppImage` real: el binario
           # universal que funciona en cualquier distro, incluida Arch.
-          ./gradlew :desktop:packageAppImage --no-daemon --stacktrace
           app_image="$(find desktop/build/compose/binaries/main/app -mindepth 1 -maxdepth 1 -type d | head -n1)"
           if [ -z "$app_image" ]; then
             echo "::error::No se encontró el app-image para construir el AppImage"
@@ -510,72 +525,38 @@ jobs:
 
           Remove-Item $certPath -Force
 
-      - name: Locate installers
+      - name: Locate installer
         shell: bash
         run: |
-          # Nota: el target `AppImage` de Compose Desktop es el `app-image` de
-          # jpackage (un directorio descomprimido), no un fichero `.AppImage`; en
-          # Linux los instalables son `.deb` y `.rpm`.
+          # Un único instalable por SO; los `.sha256` por plataforma se sustituyen
+          # por un `sha256SUM.txt` conjunto que genera el job `publish`.
           #
           # El directorio `binaries/main/app/` es el app-image descomprimido: dentro
           # lleva su propio `plyr.exe` (o `plyr`), que es solo el stub de lanzador y
           # no sirve sin `lib/` y `runtime/`. Se excluye para no publicarlo como si
           # fuera un instalador, y por eso el patrón no busca `.exe`. Se usa `!`
           # y no `-not`, que el `find` de BSD (macOS) no entiende.
-          find desktop/build/compose/binaries -type f \
-            \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \
-               -o -name '*.msi' -o -name '*.dmg' \) \
-            ! -path '*/binaries/main/app/*' 2>/dev/null > desktop-installers-raw.txt || true
-
-          arch="$(uname -m)"
-          : > desktop-installers.txt
-          # macOS: el `.dmg` de Intel y el de Apple Silicon salen con el mismo
-          # nombre, así que se les añade la arquitectura para no pisarse.
-          while IFS= read -r file; do
-            [ -n "$file" ] || continue
-            if [ "${file##*.}" = "dmg" ] && [ "$RUNNER_OS" = "macOS" ]; then
-              renamed="${file%.dmg}-${arch}.dmg"
-              mv "$file" "$renamed"
-              file="$renamed"
-            fi
-            echo "$file" >> desktop-installers.txt
-          done < desktop-installers-raw.txt
-          rm -f desktop-installers-raw.txt
-          if [ ! -s desktop-installers.txt ]; then
-            echo "::error::No se encontró ningún instalable de escritorio en ${{ matrix.platform }}"
+          case "$RUNNER_OS" in
+            Linux)   pattern='*.AppImage' ;;
+            Windows) pattern='*.msi' ;;
+            macOS)   pattern='*.dmg' ;;
+            *) echo "::error::SO no soportado: $RUNNER_OS"; exit 1 ;;
+          esac
+          find desktop/build/compose/binaries -type f -name "$pattern" \
+            ! -path '*/binaries/main/app/*' 2>/dev/null > desktop-installers.txt || true
+          if [ "$(wc -l < desktop-installers.txt | tr -d ' ')" -ne 1 ]; then
+            echo "::error::Se esperaba exactamente un instalable ($pattern) en ${{ matrix.platform }}:"
+            cat desktop-installers.txt
             exit 1
           fi
+          echo "Instalable compilado: $(cat desktop-installers.txt)"
 
-          # Checksums por plataforma, adjuntos a la release para poder verificar
-          # la descarga. `sha256sum` es de GNU y no viene de serie en macOS (el de
-          # Windows sí lo trae Git Bash), así que si no está se usa `shasum -a 256`,
-          # que imprime en el mismo formato.
-          #
-          # El fichero se crea **dentro de `desktop/`** y se anota con esa misma
-          # ruta: `gh release upload` interpreta el argumento como un patrón y si
-          # no encuentra ningún fichero que case aborta con "no matches found".
-          if command -v sha256sum >/dev/null 2>&1; then
-            hash_file() { sha256sum "$1"; }
-          else
-            hash_file() { shasum -a 256 "$1"; }
-          fi
-          checksums="desktop/desktop-installers-${RUNNER_OS}-${arch}.sha256"
-          : > "$checksums"
-          while IFS= read -r file; do
-            [ -n "$file" ] || continue
-            echo "$(hash_file "$file" | awk '{print $1}')  $(basename "$file")" >> "$checksums"
-          done < desktop-installers.txt
-          echo "$checksums" >> desktop-installers.txt
-
-          echo "Instalables compilados:"
-          cat desktop-installers.txt
-
-      - name: Upload installers to the draft release
-        # Se adjuntan solo a la release versionada, que está **en borrador**; el
+      - name: Upload installer to the draft release
+        # Se adjunta solo a la release versionada, que está **en borrador**; el
         # puntero `latest` no se toca aquí. Así, si este job falla, `cleanup`
         # borra el borrador sin haber tocado nada público. Tanto la publicación
         # como el refresco de `latest` los hace el job `publish`, cuando los
-        # cuatro runners han terminado bien.
+        # tres runners han terminado bien.
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -585,7 +566,7 @@ jobs:
             [ -n "$file" ] || continue
             gh release upload "$TAG" "$file" --clobber
           done < desktop-installers.txt
-          echo "Instalables adjuntados a $TAG (borrador)"
+          echo "Instalable adjuntado a $TAG (borrador)"
 
       - name: Summary
         if: success()
@@ -594,7 +575,7 @@ jobs:
           {
             echo "### Desktop (${{ matrix.platform }})"
             echo ""
-            echo "Instalables adjuntos a la release (borrador):"
+            echo "Instalable adjunto a la release (borrador):"
             echo ""
             while IFS= read -r f; do
               [ -n "$f" ] && echo "- \`$f\`"
@@ -606,6 +587,7 @@ jobs:
     # ha ido bien. El orden de dentro es la clave de la atomicidad:
     #
     #   1. se bajan los instalables del borrador   (lo lento y propenso a fallar)
+    #      y se genera/sube `sha256SUM.txt`
     #   2. commit del bump + tag + publicar        (aquí ya solo quedan llamadas API)
     #   3. `latest`
     #   4. push del commit a `main`                (LO ÚLTIMO, y solo si todo fue bien)
@@ -652,6 +634,27 @@ jobs:
           echo "Descargados $(ls release-assets | wc -l | tr -d ' ') ficheros:"
           ls -lh release-assets
 
+      - name: Create and upload sha256SUM.txt
+        # Un único fichero de checksums para los cuatro binarios de la release
+        # (APK + instalables de Linux, Windows y macOS), en el formato de
+        # `sha256sum` para poder verificarlo con `sha256sum -c sha256SUM.txt`.
+        run: |
+          set -euo pipefail
+          cd release-assets
+          for pattern in 'plyr.apk' '*.AppImage' '*.msi' '*.dmg'; do
+            mapfile -t matches < <(compgen -G "$pattern" || true)
+            if [ "${#matches[@]}" -ne 1 ] || [ ! -f "${matches[0]}" ]; then
+              echo "::error::Se esperaba exactamente un fichero '$pattern' en la release:"
+              ls -1
+              exit 1
+            fi
+          done
+          sha256sum -- plyr.apk *.AppImage *.msi *.dmg > sha256SUM.txt
+          cat sha256SUM.txt
+          cd ..
+          gh release upload "${{ needs.release.outputs.next_tag }}" \
+            release-assets/sha256SUM.txt --clobber
+
       - name: Commit version bump and create tag
         # Solo el commit local y el tag; `main` sigue intacto. Git permite empujar
         # un tag cuyo commit aún no está en ninguna rama, así que el tag ya queda
@@ -676,18 +679,9 @@ jobs:
           tag_name: latest
           name: ${{ needs.release.outputs.next_tag }}
           body: |
-            ## plyr (latest)
-
-            **Current version:** ${{ needs.release.outputs.next_tag }}
-
-            Android: `plyr.apk`. Desktop: `.deb`/`.rpm`/`.AppImage`, `.msi` or `.dmg`
-            (same version as Android).
-            **APK size:** ${{ needs.release.outputs.apk_size }}
-            **SHA-256:** `${{ needs.release.outputs.apk_sha256 }}`
-            **Commits:** ${{ needs.release.outputs.commit_count }}
-
-            ### Recent changes
             ${{ needs.release.outputs.changelog }}
+
+            **SHA-256:** `${{ needs.release.outputs.apk_sha256 }}`
           files: release-assets/*
           draft: false
           prerelease: false
@@ -706,7 +700,7 @@ jobs:
             exit 0
           fi
           echo "Comparando con los $(ls release-assets | wc -l | tr -d ' ') ficheros de esta versión:"
-          # Se queda solo con lo que acaba de subirse: `plyr.apk` y los `.sha256`
+          # Se queda solo con lo que acaba de subirse: `plyr.apk` y `sha256SUM.txt`
           # no llevan la versión en el nombre, así que el criterio es «¿existe en
           # esta release?» y no «¿contiene el número de versión?».
           while IFS= read -r name; do

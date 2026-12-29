@@ -1,5 +1,23 @@
 # Registro de cambios del bundle
 
+## 2026-12-29
+
+* **Simplificado**: `auto-release.yml` publica exactamente 5 assets por release
+  (`plyr.apk`, `.AppImage`, `.msi`, `.dmg` de Apple Silicon y `sha256SUM.txt` con
+  los cuatro hashes), en lugar de `.deb`/`.rpm`, dos `.dmg` y un `.sha256` por
+  plataforma. La matriz `desktop` baja a 3 runners y macOS deja de ser
+  no-bloqueante.
+* **Simplificado**: el cuerpo de la release versionada y de `latest` es solo el
+  listado de commits (`- asunto (hash)`) y `**SHA-256:** \`<hash del APK>\``;
+  se eliminan la sección Installation, el tamaño del APK y el contador de commits.
+* **Actualizado**: `desktop/build.gradle.kts` declara solo `AppImage`, `Msi` y
+  `Dmg`; se retiran `patch-deb.sh` y `io.github.josemri.plyr.metainfo.xml`, y
+  `run.sh` ya no ofrece `deb`/`rpm`. Los cambios aplican a partir de la próxima
+  release, sin editar las ya publicadas.
+* **Actualizado**: `systems/ci-and-release.md`, `systems/desktop-app.md`,
+  `systems/build-and-env.md`, `systems/release-on-merge.md` y
+  `playbooks/release.md`.
+
 ## 2026-12-02
 
 * **Incidente**: v1.6.5 y v1.6.6 cerraban la app al empezar a reproducir. Causa:
@@ -8,7 +26,9 @@
   `IllegalStateException("Session ID must be unique")`. Ver
   `constraints/release-safety.md`.
 * **Añadido**: `constraints/release-safety.md` y `playbooks/playback-smoke.md`.
-* **Implementado y retirado**: job `ci-gate` en `auto-release.yml` (PR #29). No
+* **Restaurado**: job `ci-gate` en `auto-release.yml`, con consulta sin filtros y
+  salto de commits `[skip ci]`. Se retiró temporalmente en PR #31. Antes,
+  **implementado y retirado**: job `ci-gate` en `auto-release.yml` (PR #29). No
   encontraba el run de CI del commit publicado y bloqueó releases; se retiró
   temporalmente en PR #31. Hasta que vuelva, CI verde se comprueba a mano.
 * **Publicado**: v1.7.0 (`minor`), que incluye el arreglo del cierre en

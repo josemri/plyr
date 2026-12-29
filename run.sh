@@ -60,7 +60,7 @@ Comandos:
   desktop-build [--clean]     Compilar escritorio.
   desktop-run                 Compilar+ejecutar escritorio.
   desktop-test                Tests escritorio.
-  desktop-package [fmt]       Empaquetar escritorio (deb|rpm|appimage|msi|dmg|all).
+  desktop-package [fmt]       Empaquetar escritorio (appimage|msi|dmg|all).
   desktop-dist                Todos los formatos del host.
   check                       detekt (app+desktop+core), lint, cobertura.
   doctor                      Comprueba JDK, SDK, adb, VLC, Python y git.
@@ -89,7 +89,7 @@ Ejemplos:
   ./run.sh build desktop          # compilar escritorio
   ./run.sh run desktop            # ejecutar escritorio
   ./run.sh test desktop           # tests escritorio
-  ./run.sh desktop-package deb     # paquete .deb
+  ./run.sh desktop-package appimage # AppImage de Linux
   ./run.sh desktop-dist            # empaquetar para SO actual
   ./run.sh check                  # análisis
   ./run.sh doctor                 # diagnóstico del entorno
@@ -660,8 +660,6 @@ cmd_desktop_package() {
     echo "  EMPAQUETANDO ESCRITORIO ($fmt)"
     echo "=============================================================="
     case "$fmt" in
-        deb) run_gradle :desktop:packageDeb ;;
-        rpm) run_gradle :desktop:packageRpm ;;
         appimage) run_gradle :desktop:packageAppImage ;;
         msi) run_gradle :desktop:packageMsi ;;
         dmg) run_gradle :desktop:packageDmg ;;
@@ -851,7 +849,7 @@ parse_args() {
                 [[ "$1" == v || "$1" == h ]] || die "-split solo acepta 'v' (vertical) u 'h' (horizontal)"
                 TMUX_SPLIT="$1"; shift
                 ;;
-            deb|rpm|appimage|msi|dmg|all)
+            appimage|msi|dmg|all)
                 [[ "$COMMAND" == "desktop-package" ]] || die "Formato solo válido para desktop-package"
                 DESKTOP_FMT="$1"; shift
                 ;;
