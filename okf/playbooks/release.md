@@ -30,10 +30,12 @@ Hace:
 1. Calcula versión y changelog.
 2. Hace bump de `versionCode`/`versionName` en `app/build.gradle.kts`.
 3. Compila APK firmado con R8 y guarda el informe de uso.
-4. Crea release **draft**.
-5. Construye instaladores de escritorio (Linux/Windows/macOS), firma Windows y
-   notariza macOS.
-6. Publica la release versionada, crea el tag y refresca `latest`.
+4. Crea release **draft** con `plyr.apk` y el cuerpo simplificado (commits +
+   `**SHA-256:**` del APK).
+5. Construye un instalable por SO (`.AppImage` en Linux, `.msi` en Windows,
+   `.dmg` de Apple Silicon en macOS), firma Windows y notariza macOS.
+6. Genera `sha256SUM.txt` con los cuatro binarios, publica la release
+   versionada, crea el tag y refresca `latest` con los mismos 5 ficheros.
 7. Si algo falla, borra draft y tag.
 
 # Reglas para agentes
@@ -47,7 +49,8 @@ Hace:
 
 # Después
 
-- Verifica que `latest` apunta a los assets nuevos.
+- Verifica que `latest` apunta a los 5 assets nuevos y que
+  `sha256sum -c sha256SUM.txt` pasa al descargarlos.
 - Comprueba `UpdateChecker` contra `latest`.
 - Si cambió el formato de sync o el esquema, actualiza los conceptos y
   `okf/log.md`.

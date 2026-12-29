@@ -72,8 +72,8 @@ rama fix/... --commit--> PR a main --CI verde--> merge
   `cancel-in-progress: false`: los releases se encolan, no se pisan.
 - El commit del bump lleva `[skip ci]`, así que no vuelve a disparar CI ni el
   propio release.
-- Cada merge lanza 5 runners (APK + 4 escritorio). Para docs/chore se puede usar
-  `release:skip`.
+- Cada merge lanza 4 runners (APK + 3 escritorio: AppImage, MSI y DMG de Apple
+  Silicon). Para docs/chore se puede usar `release:skip`.
 - La lógica de etiquetas está en `scripts/ai/release_bump.py` y se prueba en
   `scripts/ai/test_release_bump.py`, que corre en el job `guardrails`.
 

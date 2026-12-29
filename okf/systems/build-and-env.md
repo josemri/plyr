@@ -44,7 +44,7 @@ entorno dentro del repo.[^run-sh] Todo vive en `/tmp/plyr-android` (override con
 ./run.sh run [desktop]
 ./run.sh test [device|desktop]
 ./run.sh check                  # detekt + lint + cobertura
-./run.sh desktop-package [deb|rpm|appimage|msi|dmg|all]
+./run.sh desktop-package [appimage|msi|dmg|all]
 ./run.sh desktop-dist
 ./run.sh doctor                 # diagnóstico (no instala)
 ./run.sh verify <modo>

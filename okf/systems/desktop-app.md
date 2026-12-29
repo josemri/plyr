@@ -30,7 +30,8 @@ con el escritorio (MPRIS/DBus, bandeja, atajos), descargas y sync por carpeta.
   sistema no hay audio. `PLYR_VLC_DIR` permite forzar el directorio.
 - SQLDelight 2.4, esquema en `desktop/src/main/sqldelight/`.
 - `java.util.prefs.Preferences` en el nodo `com/plyr/desktop`.
-- `jpackage` para `.deb`, `.rpm`, `.AppImage`, `.msi`, `.dmg`.
+- `jpackage` para `.AppImage` (vía `packaging/build-appimage.sh`), `.msi` y
+  `.dmg` (Apple Silicon); un instalable por SO.
 
 # Mapa de paquetes
 

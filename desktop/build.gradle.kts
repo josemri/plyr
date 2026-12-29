@@ -193,13 +193,11 @@ compose.desktop {
     application {
         mainClass = "com.plyr.desktop.MainKt"
         nativeDistributions {
-            // Instalables por SO (M14). jpackage solo puede generar los del SO
-            // anfitrión, por eso se declaran todos: Linux -> .deb/.rpm/AppImage,
-            // Windows -> .msi y macOS -> .dmg. Cada plataforma construye los suyos
-            // con `packageDistributionForCurrentOS`.
+            // Un instalable por SO: Linux -> AppImage (app-image que luego
+            // envuelve `packaging/build-appimage.sh`), Windows -> .msi y macOS
+            // (Apple Silicon) -> .dmg. jpackage solo genera el del SO anfitrión;
+            // cada runner construye el suyo con `packageDistributionForCurrentOS`.
             targetFormats(
-                TargetFormat.Deb,
-                TargetFormat.Rpm,
                 TargetFormat.AppImage,
                 TargetFormat.Msi,
                 TargetFormat.Dmg,
@@ -222,8 +220,6 @@ compose.desktop {
                 iconFile.set(project.file("packaging/icon.png"))
                 appCategory = "Audio"
                 menuGroup = "Audio"
-                debMaintainer = "josemri@users.noreply.github.com"
-                rpmLicenseType = "GPL-3.0-or-later"
             }
             macOS {
                 // Icono del `.app` y del `.dmg` (M36).
@@ -276,32 +272,6 @@ compose.desktop {
 }
 
 /**
- * Añade al `.deb` lo que jpackage no genera (M14): la dependencia de `libvlc`
- * (VLCJ la necesita en tiempo de ejecución) y la ficha AppStream. Se ejecuta
- * después de `packageDeb`, de forma que `./gradlew :desktop:packageDeb` (o
- * `packageDistributionForCurrentOS`) deja el instalable final.
- */
-val patchDeb = tasks.register<Exec>("patchDeb") {
-    group = "distribution"
-    description = "Inyecta la ficha AppStream y la dependencia de libvlc en el .deb generado."
-    dependsOn("packageDeb")
-    onlyIf { System.getProperty("os.name").lowercase().contains("linux") }
-    val debDir = layout.buildDirectory.dir("compose/binaries/main/deb")
-    val script = project.file("packaging/patch-deb.sh")
-    val metainfo = project.file("packaging/io.github.josemri.plyr.metainfo.xml")
-    doFirst {
-        val deb = debDir.get().asFile.listFiles { file -> file.extension == "deb" }
-            ?.maxByOrNull { it.lastModified() }
-            ?: error("No se encontró ningún .deb en ${debDir.get().asFile}")
-        commandLine("bash", script.absolutePath, deb.absolutePath, metainfo.absolutePath)
-    }
-}
-
-// `packageDeb` lo registra el plugin de Compose de forma perezosa, así que se
-// engancha el parche con `matching` en vez de `named`.
-tasks.matching { it.name == "packageDeb" }.configureEach { finalizedBy(patchDeb) }
-
-/**
  * Pregunta por los accesos directos en el instalador de Windows (M37).
  *
  * `--win-shortcut-prompt` (JDK 17+) añade a la secuencia una pantalla con dos
@@ -321,14 +291,4 @@ tasks.withType<AbstractJPackageTask>().configureEach {
     }
 }
 
-/** ¿Está el ejecutable `name` en el PATH? */
-fun toolOnPath(name: String): Boolean =
-    System.getenv("PATH")?.split(File.pathSeparator)?.any { File(it, name).canExecute() } == true
 
-// `packageDistributionForCurrentOS` construye todos los formatos compatibles
-// con el SO anfitrión. En Linux incluye `.rpm`, que jpackage solo reconoce si
-// `rpmbuild` (paquete `rpm-build`) está en el PATH; sin él la tarea falla. Se
-// desactiva en ese caso para que el comando genérico funcione igualmente.
-tasks.matching { it.name == "packageRpm" }.configureEach {
-    onlyIf { toolOnPath("rpmbuild") }
-}
