@@ -22,7 +22,16 @@
   `packageAppImage` (ambos comparten `compose/binaries/main/app`) al usar
   `packageDistributionForCurrentOS`. Ahora cada runner compila solo su formato
   (`packageAppImage`/`packageMsi`/`packageDmg`) y `desktop/build.gradle.kts`
-  declara el orden entre tareas de jpackage.
+  declara el orden entre tareas de jpackage. En el relanzamiento, el job de macOS
+  falló antes de arrancar por falta de capacidad de runners arm64 (sin logs de
+  Gradle), así que se reintentó el job fallido.
+* **Corregido**: UI de búsqueda y controles de escritorio. Los campos de texto
+  consumen espacio y flechas antes del atajo global (`KeyboardShortcuts`), los
+  resultados de canciones pasan a un `LazyColumn` vertical sin paquetes ni scroll
+  lateral, el carrusel de listas de YouTube añade botones `<`/`>`, y se retiran
+  `← close` y `[ Search ]` (la búsqueda se lanza con Intro). `<<`/`>>` siguen
+  activos durante la carga porque el controlador encadena saltos con
+  `PendingSkips`; mismo cambio en Android por paridad.
 
 ## 2026-12-02
 

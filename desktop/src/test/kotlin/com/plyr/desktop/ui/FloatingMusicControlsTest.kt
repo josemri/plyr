@@ -8,6 +8,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.plyr.desktop.config.DesktopConfig
 import com.plyr.desktop.ui.theme.PlyrTheme
 import com.russhwolf.settings.MapSettings
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -47,5 +48,29 @@ class FloatingMusicControlsTest {
 
         onNodeWithTag("floating_controls").assertDoesNotExist()
         onNodeWithTag("control_queue").assertDoesNotExist()
+    }
+
+    @Test
+    fun mientrasCargaSePuedeAdelantarYRetrocederPista() = runComposeUiTest {
+        var nextCalls = 0
+        var previousCalls = 0
+        setContent {
+            PlyrTheme {
+                FloatingMusicControls(
+                    state = PlayerUiState(title = "Canción", isLoading = true),
+                    onNext = { nextCalls++ },
+                    onPrevious = { previousCalls++ },
+                )
+            }
+        }
+
+        // PlayerController encadena los saltos con PendingSkips durante una
+        // transición: deshabilitar >> mientras carga dejaba la barra atascada en
+        // "$ loading" sin permitir salir de la pista que no resuelve.
+        onNodeWithTag("control_next").assertIsDisplayed().performClick()
+        onNodeWithTag("control_prev").assertIsDisplayed().performClick()
+
+        assertEquals(1, nextCalls)
+        assertEquals(1, previousCalls)
     }
 }

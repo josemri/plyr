@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.plyr.desktop.i18n.Translations
 import com.plyr.desktop.platform.Browser
+import com.plyr.desktop.ui.KeyboardShortcuts.consumeTextInputKeys
 import com.plyr.desktop.ui.MenuOption
 import com.plyr.desktop.ui.Screen
 import com.plyr.desktop.ui.components.ActionButton
@@ -213,6 +214,7 @@ private fun HomeSearchBar(onSearch: (String) -> Unit, modifier: Modifier = Modif
             keyboardActions = KeyboardActions(onSearch = { submit() }),
             modifier = Modifier
                 .weight(1f)
+                .consumeTextInputKeys()
                 .padding(horizontal = PlyrSpacing.small)
                 .testTag("home_search_input"),
             decorationBox = { inner ->

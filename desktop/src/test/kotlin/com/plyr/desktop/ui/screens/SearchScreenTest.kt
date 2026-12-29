@@ -2,9 +2,11 @@ package com.plyr.desktop.ui.screens
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.plyr.desktop.player.PlayerTrack
 import com.plyr.desktop.search.SearchState
@@ -35,7 +37,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = { played = it },
-                    onBack = {},
                 )
             }
         }
@@ -56,7 +57,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                 )
             }
         }
@@ -73,7 +73,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                 )
             }
         }
@@ -90,7 +89,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                 )
             }
         }
@@ -99,22 +97,24 @@ class SearchScreenTest {
     }
 
     @Test
-    fun elBotonVolverInvocaElCallback() = runComposeUiTest {
-        var back = false
+    fun noHayBotonDeCierreNiDeBusquedaYEnterLanzaLaConsulta() = runComposeUiTest {
+        var searched: String? = null
         setContent {
             PlyrTheme {
                 SearchScreen(
-                    state = SearchState(),
+                    state = SearchState(query = "daft punk"),
                     onQueryChange = {},
-                    onSearch = {},
+                    onSearch = { searched = it },
                     onPlayResult = {},
-                    onBack = { back = true },
                 )
             }
         }
 
-        onNodeWithTag("back_from_SEARCH").performClick()
-        assertEquals(true, back)
+        onNodeWithTag("back_from_SEARCH").assertDoesNotExist()
+        onNodeWithTag("search_button").assertDoesNotExist()
+
+        onNodeWithTag("search_input").performImeAction()
+        assertEquals("daft punk", searched)
     }
 
     @Test
@@ -130,7 +130,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                     onOpenPlaylist = { opened = it },
                 )
             }
@@ -155,7 +154,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                 )
             }
         }
@@ -174,7 +172,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                     onToggleVideos = { toggled = true },
                 )
             }
@@ -198,7 +195,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                     onOpenPlaylist = {},
                 )
             }
@@ -224,7 +220,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                     onLoadMore = { loaded = true },
                 )
             }
@@ -249,7 +244,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                 )
             }
         }
@@ -270,7 +264,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                 )
             }
         }
@@ -292,7 +285,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                 )
             }
         }
@@ -315,7 +307,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                     menuActions = TrackMenuActions(
                         isLiked = { false },
                         onToggleLike = { liked += it },
@@ -346,7 +337,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                 )
             }
         }
@@ -354,11 +344,10 @@ class SearchScreenTest {
         onNodeWithTag("search_menu_0").assertDoesNotExist()
     }
 
-    // --- M36: los resultados van en carruseles ---
+    // --- Resultados en scroll vertical; carrusel solo para listas ---
 
     @Test
-    fun lasCancionesSeAgrupanEnPaquetesDeCinco() = runComposeUiTest {
-        // Siete pistas: dos paquetes —el segundo con solo dos— y numeración global.
+    fun lasCancionesSalenEnListaVerticalSinPaquetes() = runComposeUiTest {
         setContent {
             PlyrTheme {
                 SearchScreen(
@@ -366,19 +355,21 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                 )
             }
         }
 
-        onNodeWithTag("search_pack_0").assertIsDisplayed()
-        onNodeWithTag("search_pack_1").assertIsDisplayed()
-        onNodeWithTag("search_pack_2").assertDoesNotExist()
+        onNodeWithTag("search_pack_0").assertDoesNotExist()
+        onNodeWithTag("search_songs_carousel").assertDoesNotExist()
+        for (i in 0..6) onNodeWithTag("search_result_$i").assertIsDisplayed()
 
-        // La numeración es la global de la búsqueda, no la del paquete.
         onNodeWithText("1. Track t1").assertIsDisplayed()
         onNodeWithText("6. Track t6").assertIsDisplayed()
         onNodeWithText("7. Track t7").assertIsDisplayed()
+
+        // Confirmación de que es una columna: cada fila está más abajo que la anterior.
+        val bounds = (0..6).map { onNodeWithTag("search_result_$it").getBoundsInRoot().top }
+        assertEquals(bounds.sorted(), bounds)
     }
 
     @Test
@@ -396,7 +387,6 @@ class SearchScreenTest {
                     onQueryChange = {},
                     onSearch = {},
                     onPlayResult = {},
-                    onBack = {},
                     onOpenPlaylist = {},
                 )
             }
@@ -405,5 +395,36 @@ class SearchScreenTest {
         onNodeWithTag("search_playlists_carousel").assertIsDisplayed()
         onNodeWithText("Mix").assertIsDisplayed()
         onNodeWithText("Otra").assertIsDisplayed()
+    }
+
+    @Test
+    fun elCarruselDeListasSeMueveConLosBotones() = runComposeUiTest {
+        setContent {
+            PlyrTheme {
+                SearchScreen(
+                    state = SearchState(
+                        query = "mix",
+                        playlists = (1..10).map {
+                            YouTubePlaylistInfo("PL$it", "Mix $it", "DJ", 3, null)
+                        },
+                    ),
+                    onQueryChange = {},
+                    onSearch = {},
+                    onPlayResult = {},
+                    onOpenPlaylist = {},
+                )
+            }
+        }
+
+        onNodeWithTag("search_playlists_prev").assertIsDisplayed()
+        onNodeWithTag("search_playlists_next").assertIsDisplayed()
+        val before = onNodeWithTag("search_playlist_PL1").getBoundsInRoot().left
+        onNodeWithTag("search_playlists_next").performClick()
+        val after = onNodeWithTag("search_playlist_PL1").getBoundsInRoot().left
+        assertTrue("al pulsar > el carrusel se desplaza a la izquierda", after < before)
+
+        onNodeWithTag("search_playlists_prev").performClick()
+        val back = onNodeWithTag("search_playlist_PL1").getBoundsInRoot().left
+        assertEquals(before.value, back.value, 1f)
     }
 }

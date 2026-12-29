@@ -40,11 +40,13 @@ Stream any song, build playlists, share them with a QR code, sync across devices
 - [x] **Security** — dependency graph and review in CI (`dependencies` job).
 - [x] **Backup** — `allowBackup="true"` is intentional: Auto Backup includes the database and covers and excludes device-bound config (`backup_rules.xml`, `data_extraction_rules.xml`).
 - [x] **Build hygiene** — compiler warnings removed, Gradle/AGP/Kotlin migrated.
-- [ ] **Desktop search: espacio no debe pausar** — con el text input seleccionado, pulsar espacio debe escribir en el buscador y no registrar el atajo de reproducción ni parar la canción.
-- [ ] **Desktop: adelantar canción se queda cargando** — al saltar/avanzar una pista queda en carga indefinida y no llega resultado; investigar la causa y corregirla.
-- [ ] **fix search** — fix scroll lateral en resultados del search para desktop
-- [ ] **rm close** — rm close button in plyr search for desktop
-- [ ] **rm plyr_search bttn** — rm plyr_search button in plyr search for desktop
+- [x] **Desktop search: espacio no debe pausar** — con el text input seleccionado, pulsar espacio debe escribir en el buscador y no registrar el atajo de reproducción ni parar la canción (`consumeTextInputKeys` en los dos buscadores; paridad con el atajo global).
+- [x] **Desktop: adelantar canción se queda cargando** — `<<`/`>>` siguen activos durante la carga porque `PlayerController`/`PlayerViewModel` encadenan saltos con `PendingSkips`; mismo cambio en Android por paridad.
+- [x] **fix search** — los resultados de canciones salen en un `LazyColumn` vertical normal, sin scroll lateral (`fix/desktop-search-and-playback`).
+- [x] **rm close** — retirado el botón `← close` de la pantalla de búsqueda; el inicio sigue accesible desde el botón-logo del panel lateral.
+- [x] **rm plyr_search bttn** — retirado el botón `[ Search ]`; la búsqueda se lanza con Intro.
+- [x] **carrusel desktop** — botones `<`/`>` para mover el carrusel de listas de YouTube en la búsqueda de escritorio.
+- [ ] **limite playlist** — eliminar limite de resultados por playlist
 
 ## license
 
