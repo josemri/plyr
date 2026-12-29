@@ -291,4 +291,18 @@ tasks.withType<AbstractJPackageTask>().configureEach {
     }
 }
 
+/**
+ * Ordena los formatos de jpackage que comparten el app-image de
+ * `compose/binaries/main/app`. Gradle 9 valida que dos tareas no usen el mismo
+ * directorio sin declarar su relación: en macOS, `packageDistributionForCurrentOS`
+ * ejecuta `packageAppImage` y `packageDmg`, y sin este orden falla con
+ * «Property has implicit dependency». Se declara un orden lineal (sin ciclos)
+ * para que `./run.sh desktop-package all` funcione también en macOS.
+ */
+val jpackageOrder = listOf("packageAppImage", "packageDmg", "packageMsi")
+tasks.matching { it.name in jpackageOrder }.configureEach {
+    val preceding = jpackageOrder.take(jpackageOrder.indexOf(name))
+    if (preceding.isNotEmpty()) mustRunAfter(preceding)
+}
+
 

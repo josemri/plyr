@@ -17,6 +17,12 @@
 * **Actualizado**: `systems/ci-and-release.md`, `systems/desktop-app.md`,
   `systems/build-and-env.md`, `systems/release-on-merge.md` y
   `playbooks/release.md`.
+* **Corregido**: fallo del runner macOS en el primer auto-release tras la
+  simplificación. Gradle 9 rechazaba `packageDmg` por dependencia implícita con
+  `packageAppImage` (ambos comparten `compose/binaries/main/app`) al usar
+  `packageDistributionForCurrentOS`. Ahora cada runner compila solo su formato
+  (`packageAppImage`/`packageMsi`/`packageDmg`) y `desktop/build.gradle.kts`
+  declara el orden entre tareas de jpackage.
 
 ## 2026-12-02
 
