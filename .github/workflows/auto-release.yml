@@ -108,7 +108,7 @@ jobs:
         # el SDK. Si la resolución de plugins está rota (p. ej. una migración a
         # built-in Kotlin a medias), falla aquí en segundos con el error real,
         # antes de comprobar secretos, decodificar el keystore o lanzar los
-        # cinco builds de la release.
+        # cuatro builds de la release.
         #
         # La resolución de plugins depende de la red del runner y, a veces, de
         # una caché de Gradle obsoleta: un fallo transitorio (404/timeout en el
@@ -642,14 +642,14 @@ jobs:
           set -euo pipefail
           cd release-assets
           for pattern in 'plyr.apk' '*.AppImage' '*.msi' '*.dmg'; do
-            matches=( $pattern )
+            mapfile -t matches < <(compgen -G "$pattern" || true)
             if [ "${#matches[@]}" -ne 1 ] || [ ! -f "${matches[0]}" ]; then
               echo "::error::Se esperaba exactamente un fichero '$pattern' en la release:"
               ls -1
               exit 1
             fi
           done
-          sha256sum plyr.apk *.AppImage *.msi *.dmg > sha256SUM.txt
+          sha256sum -- plyr.apk *.AppImage *.msi *.dmg > sha256SUM.txt
           cat sha256SUM.txt
           cd ..
           gh release upload "${{ needs.release.outputs.next_tag }}" \

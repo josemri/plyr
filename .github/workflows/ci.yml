@@ -3,7 +3,8 @@ name: CI
 # Verificación continua (M34): cada push a `main` y cada pull request pasan el
 # mismo análisis y los mismos tests que se exigen antes de una release, de forma
 # que una release nunca publique código que no ha pasado por aquí.
-# La release en sí la hace `auto-release.yml` (manual, con `workflow_dispatch`).
+# La release la dispara `release-on-merge.yml` al mergear en `main` (o se lanza
+# a mano con `workflow_dispatch` en `auto-release.yml`).
 on:
   push:
     branches:
