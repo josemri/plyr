@@ -367,13 +367,20 @@ jobs:
       matrix:
         include:
           # Un instalable por SO: .AppImage (Linux), .msi (Windows) y .dmg
-          # (macOS Apple Silicon). jpackage no compila en cruzado.
+          # (macOS Apple Silicon). jpackage no compila en cruzado. Cada runner
+          # compila **solo** su formato: `packageDistributionForCurrentOS`
+          # arrastra `packageAppImage` también en macOS y Windows, donde no se
+          # publica, y en macOS provoca además un error de validación de Gradle
+          # (`packageDmg` usa el mismo app-image sin declarar dependencia).
           - os: ubuntu-latest
             platform: Linux x64
+            package_task: :desktop:packageAppImage
           - os: windows-latest
             platform: Windows x64
+            package_task: :desktop:packageMsi
           - os: macos-15
             platform: macOS Apple Silicon
+            package_task: :desktop:packageDmg
     # Secretos de firma. Si un secreto no existe llega vacío y el paso de firma
     # correspondiente se salta; la release se publica igual, sin firmar.
     #   macOS:   MACOS_SIGN_IDENTITY, MACOS_CERTIFICATE,
@@ -473,7 +480,7 @@ jobs:
 
       - name: Build desktop installer for ${{ matrix.platform }}
         shell: bash
-        run: ./gradlew :desktop:packageDistributionForCurrentOS --no-daemon --stacktrace
+        run: ./gradlew ${{ matrix.package_task }} --no-daemon --stacktrace
 
       - name: Build AppImage (Linux)
         if: runner.os == 'Linux'
