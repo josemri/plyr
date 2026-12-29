@@ -34,9 +34,17 @@ Stream any song, build playlists, share them with a QR code, sync across devices
 - [ ] **Tests** — run instrumented tests on a device: QrCode, DataImporter. No emulator job in CI yet.
 - [ ] **Flaky test** — `PlaylistsScreenTest.laRejillaMuestraLasListasYElBotonDeVolver` failed once in CI with `UncaughtExceptionsBeforeTest` (an uncaught coroutine exception leaked from another test in the same JVM). It passed on rerun and locally; the source is not yet identified.
 - [x] **Release safety** — the automatic CI gate in `auto-release.yml` is back (waits for CI of the released commit; skips `[skip ci]` release bumps).
+- [x] **Release assets** — solo 5 ficheros por release: `plyr.apk`, `.AppImage`, `.msi`, `.dmg` (Apple Silicon) y `sha256SUM.txt` con los cuatro hashes. Sin `.deb`, `.rpm`, `.dmg` de Intel ni `.sha256` por plataforma (implementado en `ci/restore-ci-gate`).
+- [x] **Release notes** — título `vX.X.X` y cuerpo = listado de commits + `**SHA-256:**` del APK. Sin sección Installation, tamaño del APK ni contador de commits (implementado en `ci/restore-ci-gate`).
+- [x] **CI: limpiar runners sin publicación** — retirados `macos-15-intel`, `packageDeb`/`packageRpm` y los formatos `Deb`/`Rpm` de `desktop/build.gradle.kts`; `run.sh` ya no ofrece `deb`/`rpm` (implementado en `ci/restore-ci-gate`).
 - [x] **Security** — dependency graph and review in CI (`dependencies` job).
 - [x] **Backup** — `allowBackup="true"` is intentional: Auto Backup includes the database and covers and excludes device-bound config (`backup_rules.xml`, `data_extraction_rules.xml`).
 - [x] **Build hygiene** — compiler warnings removed, Gradle/AGP/Kotlin migrated.
+- [ ] **Desktop search: espacio no debe pausar** — con el text input seleccionado, pulsar espacio debe escribir en el buscador y no registrar el atajo de reproducción ni parar la canción.
+- [ ] **Desktop: adelantar canción se queda cargando** — al saltar/avanzar una pista queda en carga indefinida y no llega resultado; investigar la causa y corregirla.
+- [ ] **fix search** — fix scroll lateral en resultados del search para desktop
+- [ ] **rm close** — rm close button in plyr search for desktop
+- [ ] **rm plyr_search bttn** — rm plyr_search button in plyr search for desktop
 
 ## license
 
