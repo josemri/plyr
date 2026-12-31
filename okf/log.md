@@ -32,6 +32,11 @@
   `← close` y `[ Search ]` (la búsqueda se lanza con Intro). `<<`/`>>` siguen
   activos durante la carga porque el controlador encadena saltos con
   `PendingSkips`; mismo cambio en Android por paridad.
+* **Corregido**: `sed -i -E` no subía la versión en el runner macOS (BSD sed
+  interpreta `-E` como sufijo de backup), así que v1.7.2 publicó un
+  `plyr-1.7.1.dmg` con la versión anterior. Los tres bumps del auto-release usan
+  ahora `perl -pi -e` y verifican `versionCode`/`versionName`; `publish` rechaza
+  instalables cuyo nombre no lleve la versión publicada.
 
 ## 2026-12-02
 
