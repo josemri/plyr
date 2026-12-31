@@ -198,12 +198,16 @@ jobs:
 
       - name: Bump version in build.gradle.kts
         # `shell: bash` explícito por coherencia con el mismo paso del job
-        # `desktop`, que sí corre en Windows.
+        # `desktop`, que sí corre en Windows. Se usa `perl` en vez de `sed -i -E`
+        # porque el sed de BSD (macOS) interpreta `-E` como sufijo de backup y
+        # no aplica el bump; comprobar el resultado evita publicar una versión
+        # antigua dentro de una release nueva.
         shell: bash
         run: |
-          sed -i -E "s/versionCode *= *[0-9]+/versionCode = ${{ steps.version.outputs.next_code }}/" app/build.gradle.kts
-          sed -i -E "s/versionName *= *\"[^\"]+\"/versionName = \"${{ steps.version.outputs.next_name }}\"/" app/build.gradle.kts
+          perl -pi -e 's/versionCode *= *[0-9]+/versionCode = ${{ steps.version.outputs.next_code }}/; s/versionName *= *"[^"]+"/versionName = "${{ steps.version.outputs.next_name }}"/' app/build.gradle.kts
           grep -E "versionCode|versionName" app/build.gradle.kts
+          grep -q "versionCode = ${{ steps.version.outputs.next_code }}" app/build.gradle.kts
+          grep -q "versionName = \"${{ steps.version.outputs.next_name }}\"" app/build.gradle.kts
 
       - name: Check signing secrets
         env:
@@ -411,11 +415,14 @@ jobs:
         # `shell: bash` es OBLIGATORIO aquí: este job corre también en Windows,
         # cuyo shell por defecto es PowerShell, y PowerShell se come las comillas
         # escapadas del sed y lo convierte en una expresión de índice de array.
+        # `perl` es portable en Linux, Windows (Git Bash) y macOS (BSD sed no
+        # acepta `sed -i -E` igual que GNU sed).
         shell: bash
         run: |
-          sed -i -E "s/versionCode *= *[0-9]+/versionCode = ${{ needs.release.outputs.next_code }}/" app/build.gradle.kts
-          sed -i -E "s/versionName *= *\"[^\"]+\"/versionName = \"${{ needs.release.outputs.next_name }}\"/" app/build.gradle.kts
+          perl -pi -e 's/versionCode *= *[0-9]+/versionCode = ${{ needs.release.outputs.next_code }}/; s/versionName *= *"[^"]+"/versionName = "${{ needs.release.outputs.next_name }}"/' app/build.gradle.kts
           grep -E "versionCode|versionName" app/build.gradle.kts
+          grep -q "versionCode = ${{ needs.release.outputs.next_code }}" app/build.gradle.kts
+          grep -q "versionName = \"${{ needs.release.outputs.next_name }}\"" app/build.gradle.kts
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -625,9 +632,10 @@ jobs:
         # que aplicaron `release` (a su APK) y cada job de escritorio (a sus
         # instaladores), solo en local.
         run: |
-          sed -i -E "s/versionCode *= *[0-9]+/versionCode = ${{ needs.release.outputs.next_code }}/" app/build.gradle.kts
-          sed -i -E "s/versionName *= *\"[^\"]+\"/versionName = \"${{ needs.release.outputs.next_name }}\"/" app/build.gradle.kts
+          perl -pi -e 's/versionCode *= *[0-9]+/versionCode = ${{ needs.release.outputs.next_code }}/; s/versionName *= *"[^"]+"/versionName = "${{ needs.release.outputs.next_name }}"/' app/build.gradle.kts
           grep -E "versionCode|versionName" app/build.gradle.kts
+          grep -q "versionCode = ${{ needs.release.outputs.next_code }}" app/build.gradle.kts
+          grep -q "versionName = \"${{ needs.release.outputs.next_name }}\"" app/build.gradle.kts
 
       - name: Download release assets
         # `latest` lleva los mismos ficheros que la release versionada: se bajan
@@ -655,6 +663,14 @@ jobs:
               ls -1
               exit 1
             fi
+            case "${matches[0]}" in
+              'plyr.apk') ;;
+              *"${{ needs.release.outputs.next_name }}"*) ;;
+              *)
+                echo "::error::El instalable '${matches[0]}' no lleva la versión ${{ needs.release.outputs.next_name }}; revisa el bump del runner que lo generó."
+                exit 1
+                ;;
+            esac
           done
           sha256sum -- plyr.apk *.AppImage *.msi *.dmg > sha256SUM.txt
           cat sha256SUM.txt

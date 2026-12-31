@@ -549,11 +549,14 @@ private fun MainPlaybackButtons(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Botón anterior
+        // Los saltos siguen activos mientras carga: PlayerViewModel encadena
+        // << y >> con PendingSkips durante una transición (B59), así que
+        // deshabilitarlos dejaba la barra atascada en "$ loading" sin poder
+        // salir de una pista que no resuelve. Igual que en escritorio.
         PlaybackButton(
             text = "<<",
             fontSize = 16.sp,
-            isEnabled = !isLoading,
+            isEnabled = true,
             onClick = { playerViewModel.navigateToPrevious() }
         )
 
@@ -572,11 +575,10 @@ private fun MainPlaybackButtons(
 
         Spacer(modifier = Modifier.width(24.dp))
 
-        // Botón siguiente
         PlaybackButton(
             text = ">>",
             fontSize = 16.sp,
-            isEnabled = !isLoading,
+            isEnabled = true,
             onClick = { playerViewModel.navigateToNext() }
         )
     }

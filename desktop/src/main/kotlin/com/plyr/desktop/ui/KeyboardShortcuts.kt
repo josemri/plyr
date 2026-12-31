@@ -1,11 +1,14 @@
 package com.plyr.desktop.ui
 
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import com.plyr.receivers.MediaCommand
 
@@ -53,5 +56,21 @@ object KeyboardShortcuts {
         Key.MediaFastForward -> MediaCommand.FAST_FORWARD
         Key.MediaRewind -> MediaCommand.REWIND
         else -> null
+    }
+
+    /**
+     * Consume en fase de burbujeo las teclas que un campo de texto usa para
+     * escribir o mover el cursor, antes de que lleguen al `onKeyEvent` de la
+     * raíz ([AudioListScreen]) y disparen atajos de reproducción: pulsar espacio
+     * con el buscador enfocado pausaba la canción además de escribir el espacio.
+     *
+     * Se aplica en `onKeyEvent` (no `onPreviewKeyEvent`) para no interferir con
+     * la entrada de texto del propio campo. `Ctrl`/`Cmd`/`Alt` + flecha siguen
+     * subiendo: son los atajos explícitos de salto de pista.
+     */
+    fun Modifier.consumeTextInputKeys(): Modifier = onKeyEvent { event ->
+        event.type == KeyEventType.KeyDown &&
+            !event.isCtrlPressed && !event.isMetaPressed && !event.isAltPressed &&
+            (event.key == Key.Spacebar || event.key == Key.DirectionLeft || event.key == Key.DirectionRight)
     }
 }

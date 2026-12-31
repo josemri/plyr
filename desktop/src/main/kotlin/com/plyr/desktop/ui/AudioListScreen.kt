@@ -449,7 +449,6 @@ fun AudioListScreen(
                                                 playerController.play(searchState.results, index)
                                             }
                                         },
-                                        onBack = goHome,
                                         playlists = playlistsState.playlists,
                                         onLoadMore = searchController::loadMore,
                                         onAddToPlaylist = { track, playlistId ->

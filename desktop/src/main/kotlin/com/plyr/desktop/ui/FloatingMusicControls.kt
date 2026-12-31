@@ -248,6 +248,9 @@ private fun PlaybackControls(
     onShowQueue: () -> Unit,
 ) {
     val enabled = !state.isLoading
+    // Mientras resuelve una pista, PlayerController encadena los saltos con
+    // PendingSkips: << y >> siguen activos para poder salir de una carga que se
+    // queda colgada en vez de dejar la barra bloqueada en "$ loading".
 
     Row(
         modifier = Modifier
@@ -278,7 +281,7 @@ private fun PlaybackControls(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PlaybackButton(text = "<<", fontSize = 16.sp, isEnabled = enabled, testTag = "control_prev", onClick = onPrevious)
+            PlaybackButton(text = "<<", fontSize = 16.sp, isEnabled = true, testTag = "control_prev", onClick = onPrevious)
             Spacer(Modifier.width(24.dp))
             PlaybackButton(
                 text = if (state.isPlaying) "//" else ">",
@@ -288,7 +291,7 @@ private fun PlaybackControls(
                 onClick = onPlayPause,
             )
             Spacer(Modifier.width(24.dp))
-            PlaybackButton(text = ">>", fontSize = 16.sp, isEnabled = enabled, testTag = "control_next", onClick = onNext)
+            PlaybackButton(text = ">>", fontSize = 16.sp, isEnabled = true, testTag = "control_next", onClick = onNext)
         }
 
         Box(

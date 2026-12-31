@@ -5,9 +5,9 @@ description: Estadísticas generadas desde el árbol real (módulos, source sets
 resource: repo://.
 tags: [mapa, generado, estadisticas]
 module: repo
-generated: { by: tool:okf-map/1.0, at: 2026-12-21T00:00:00Z }
+generated: { by: tool:okf-map/1.0, at: 2026-12-29T00:00:00Z }
 status: stable
-stale_after: 2027-06-19
+stale_after: 2027-06-27
 ---
 
 # Cómo se genera
@@ -24,14 +24,14 @@ código manda y el mapa se regenera.
 
 | Área | Ficheros `.kt` | Líneas |
 |---|---|---|
-| `app/src/main` | 79 | 16486 |
+| `app/src/main` | 79 | 16488 |
 | `app/src/test` | 14 | 1625 |
 | `core/src/commonMain` | 31 | 2496 |
 | `core/src/jvmSharedMain` | 16 | 2479 |
 | `core/src/commonTest` | 23 | 2602 |
 | `core/src/jvmTest` | 15 | 2655 |
-| `desktop/src/main` | 73 | 12406 |
-| `desktop/src/test` | 51 | 7771 |
+| `desktop/src/main` | 73 | 12379 |
+| `desktop/src/test` | 52 | 7927 |
 
 # Tests
 
@@ -41,7 +41,7 @@ código manda y el mapa se regenera.
 | Android instrumentado | `app/src/androidTest` | 3 | 5 |
 | core commonTest | `core/src/commonTest` | 23 | 245 |
 | core jvmTest | `core/src/jvmTest` | 15 | 182 |
-| escritorio | `desktop/src/test` | 51 | 337 |
+| escritorio | `desktop/src/test` | 52 | 341 |
 
 # Ficheros más grandes (solo `main`)
 
@@ -51,14 +51,14 @@ código manda y el mapa se regenera.
 | `app/src/main/java/com/plyr/viewmodel/PlayerViewModel.kt` | 1041 |
 | `app/src/main/java/com/plyr/ui/components/SongListItem.kt` | 986 |
 | `desktop/src/main/kotlin/com/plyr/desktop/player/PlayerController.kt` | 891 |
-| `app/src/main/java/com/plyr/ui/FloatingMusicControls.kt` | 660 |
-| `desktop/src/main/kotlin/com/plyr/desktop/ui/AudioListScreen.kt` | 641 |
+| `app/src/main/java/com/plyr/ui/FloatingMusicControls.kt` | 662 |
+| `desktop/src/main/kotlin/com/plyr/desktop/ui/AudioListScreen.kt` | 640 |
 | `app/src/main/java/com/plyr/ui/SearchScreen.kt` | 595 |
 | `app/src/main/java/com/plyr/ui/ConfigScreen.kt` | 575 |
-| `desktop/src/main/kotlin/com/plyr/desktop/ui/screens/SearchScreen.kt` | 540 |
+| `desktop/src/main/kotlin/com/plyr/desktop/ui/screens/SearchScreen.kt` | 490 |
 | `app/src/main/java/com/plyr/service/YouTubeSearchManager.kt` | 422 |
 | `desktop/src/main/kotlin/com/plyr/desktop/playlists/PlaylistDetailView.kt` | 421 |
-| `desktop/src/main/kotlin/com/plyr/desktop/ui/FloatingMusicControls.kt` | 413 |
+| `desktop/src/main/kotlin/com/plyr/desktop/ui/FloatingMusicControls.kt` | 416 |
 | `app/src/main/java/com/plyr/utils/DataSync.kt` | 399 |
 | `desktop/src/main/kotlin/com/plyr/desktop/database/PlaylistRepository.kt` | 391 |
 | `desktop/src/main/kotlin/com/plyr/desktop/ui/screens/ConfigScreen.kt` | 377 |
@@ -75,8 +75,8 @@ código manda y el mapa se regenera.
 | compileSdk | `37` |
 | targetSdk | `36` |
 | minSdk | `24` |
-| versionCode | `24` |
-| versionName | `1.7.0` |
+| versionCode | `25` |
+| versionName | `1.7.1` |
 | Room version | `8` |
 | FORMAT_VERSION | `1` |
 
